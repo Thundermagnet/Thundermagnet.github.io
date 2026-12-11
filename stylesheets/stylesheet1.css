@@ -231,3 +231,6 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
 }
+
+.game-card--redirection { border-top-color: #59cff5; text-decoration: none; }
+.game-card--redirection .game-release { color: #acebff; }

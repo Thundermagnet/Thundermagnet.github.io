@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <defs>
+    <radialGradient id="ambience" cx="58%" cy="37%" r="62%">
+      <stop stop-color="#172c42"/>
+      <stop offset="1" stop-color="#0b0e18"/>
+    </radialGradient>
+    <linearGradient id="ink" x2="100%" y2="0%">
+      <stop stop-color="#4eb8fd" stop-opacity=".18"/>
+      <stop offset=".7" stop-color="#52e1fb"/>
+      <stop offset="1" stop-color="#f6ffff"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="35%" cy="30%">
+      <stop stop-color="#fff9ec"/>
+      <stop offset=".4" stop-color="#ffc078"/>
+      <stop offset="1" stop-color="#ff6728"/>
+    </radialGradient>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="720" height="420" rx="6" fill="url(#ambience)"/>
+  <path d="M124 227C188 217 253 211 312 186S424 125 504 108" fill="none" stroke="url(#ink)" stroke-width="14" stroke-linecap="round" opacity=".75" filter="url(#bloom)"/>
+  <path d="M124 227C188 217 253 211 312 186S424 125 504 108" fill="none" stroke="url(#ink)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M259 70L338 142L496 62" fill="none" stroke="#ff904d" stroke-width="3" stroke-dasharray="1 13" stroke-linecap="round" opacity=".7"/>
+  <circle cx="385" cy="118" r="23" fill="#ff722d" opacity=".7" filter="url(#bloom)"/>
+  <circle cx="385" cy="118" r="16" fill="url(#ball)" stroke="#ffd8a7" stroke-width="1.5"/>
+  <circle cx="549" cy="65" r="25" fill="none" stroke="#ffa268" stroke-width="2.5" opacity=".72"/>
+  <circle cx="549" cy="65" r="10" fill="#ff8b50" opacity=".7"/>
+  <path d="M333 156l8 6m9-12 4 8m8-13 0 9" stroke="#b2edff" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="360" y="324" text-anchor="middle" fill="#fff8ec" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="800" letter-spacing="1">REDIRECTION</text>
+</svg>
