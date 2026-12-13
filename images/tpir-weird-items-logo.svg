@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" height="420" role="img" aria-labelledby="title"><title id="title">The Price is Right, Weird Internet Items Edition</title>
+<defs><radialGradient id="bg"><stop stop-color="#473cad"/><stop offset="1" stop-color="#170b3a"/></radialGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff39c"/><stop offset="1" stop-color="#ffa736"/></linearGradient><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#abfff6"/><stop offset="1" stop-color="#4080e7"/></linearGradient><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="#cfadff" opacity=".18"/></pattern><path id="sp" d="M0-17 4-4 17 0 4 4 0 17-4 4-17 0-4-4Z"/></defs>
+<rect width="720" height="420" rx="27" fill="url(#bg)"/>
+<path d="M310 236 0 26H116Zm38-58L256 0h67Zm42 4L485 0h99Zm35 44L720 67v88ZM300 255 0 224v86Zm119-3 301-34v90ZM324 282 97 420h137Zm68 0L505 420h111Z" fill="#ad83ff" opacity=".16"/>
+<rect width="720" height="420" rx="27" fill="url(#dots)"/>
+<path d="M25 95V38a14 14 0 0 1 14-14h103m437 0h102a14 14 0 0 1 14 14v57M25 323v58a14 14 0 0 0 14 14h103m437 0h102a14 14 0 0 0 14-14v-58" fill="none" stroke="#ff8bba" stroke-width="3"/>
+<g fill="#ffd95e"><use href="#sp" x="95" y="108"/><use href="#sp" x="629" y="107"/><use href="#sp" x="63" y="342"/><use href="#sp" x="660" y="345"/></g>
+<g fill="#72fff0"><use href="#sp" transform="translate(149 77) scale(.55)"/><use href="#sp" transform="translate(570 70) scale(.65)"/><use href="#sp" transform="translate(244 363) scale(.72)"/><use href="#sp" transform="translate(473 358) scale(.58)"/></g>
+<path d="M44 111l10-7m565 224 9 8m30-143 11 4M52 365l6 11m607-104 13-2M169 95l8-10M267 297l8-9m170 7 9 9" stroke="#cba3ff" stroke-width="5" stroke-linecap="round"/>
+<g text-anchor="middle" font-family="Arial Black, system-ui, sans-serif" font-weight="950">
+ <g transform="rotate(-4 360 65)"><rect x="184" y="40" width="356" height="56" rx="28" fill="#10072e"/><rect x="180" y="33" width="356" height="56" rx="28" fill="#ff6b9d" stroke="#ffd477" stroke-width="3"/><text x="358" y="70" font-size="28" fill="#2b0b37" letter-spacing="2">THE PRICE IS RIGHT</text></g>
+ <text x="360" y="164" font-size="60" textLength="524" lengthAdjust="spacingAndGlyphs" stroke="#10082d" stroke-width="12" paint-order="stroke" fill="url(#gold)">WEIRD INTERNET</text>
+ <text x="360" y="235" font-size="74" textLength="593" lengthAdjust="spacingAndGlyphs" stroke="#11082e" stroke-width="13" paint-order="stroke" fill="#fff5e3">ITEMS EDITION</text>
+ <path d="M152 251c104 11 310 11 416-3" stroke="#f466ba" stroke-width="5" stroke-linecap="round" opacity=".72"/>
+</g>
+<!-- Cowboy rubber duck -->
+<g transform="translate(82 259) rotate(-9 82 70)" stroke="#2a1047" stroke-width="5" stroke-linejoin="round">
+ <ellipse cx="82" cy="134" rx="77" ry="12" fill="#10072b" opacity=".72" stroke="none"/>
+ <path d="M8 99Q2 75 27 83l18 10q18-11 35-15C67 65 67 42 80 29c17-17 47-12 59 4 14 19 11 47-1 59 13 7 15 28 1 42-13 12-53 17-88 8-24-5-37-21-43-43Z" fill="url(#gold)"/>
+ <path d="M42 112q42-22 62 8-32 17-63 2" fill="#ffb632" stroke="#d88328" stroke-width="3"/><ellipse cx="120" cy="61" rx="5" ry="7" fill="#2b1142" stroke="none"/>
+ <path d="M137 72q18-3 29 11-8 15-30 9l-4-9Z" fill="#ff8651"/>
+ <path d="M56 41q-8-16 15-18l17 3 9-22q17 11 30 3l15 19 16-4q20-5 12 13c-10 18-80 19-108 10Z" fill="#c071eb"/><path d="M88 27q32 12 56-1" stroke="#65268b" stroke-width="6"/>
+ <path d="m107 22 7 5-3 8-7-3-5 3 1-8Z" fill="#ffda71" stroke-width="2"/>
+</g>
+<!-- Disco toaster -->
+<g transform="translate(498 255) rotate(11 84 72)" stroke="#200f53" stroke-width="5" stroke-linejoin="round">
+ <ellipse cx="82" cy="136" rx="73" ry="13" fill="#10072b" opacity=".72" stroke="none"/>
+ <path d="M43 63V44C16 8 107-5 118 18c6 13 1 17-5 25v20Z" fill="#ffd788"/><path d="M50 55V41c-23-22 53-36 60-16 2 7-1 11-6 15v17Z" fill="#ed98fd" stroke="#a449a9" stroke-width="3"/>
+ <path d="M58 23v31m13-39v42m14-44v44m13-42v42m-52-28 65-5m-61 19 54-5m-54 15 51-4" stroke="#fff2ff" opacity=".8" stroke-width="2"/>
+ <path d="M15 69q0-13 18-13h89l28 20v44l-31 20H29q-14 0-14-14Z" fill="url(#blue)"/><path d="M110 139V82l40-6v44Z" fill="#534acd"/>
+ <path d="M29 67h74" stroke="#2a1164" stroke-width="8" stroke-linecap="round"/><path d="M33 90h64" stroke="#bafffa" stroke-width="3" stroke-linecap="round"/><circle cx="73" cy="114" r="10" fill="#ff79af"/><path d="M142 98h18" stroke="#ffcf5b" stroke-width="7" stroke-linecap="round"/>
+</g>
+<g transform="translate(360 328) rotate(-9)"><path d="M-68-28h105l35 28-35 29H-68q-8 0-8-8v-41q0-8 8-8Z" stroke="#281049" stroke-width="5" fill="#ff79af"/><circle cx="49" cy="0" r="4.5" fill="#251143"/><text x="-7" y="15" text-anchor="middle" fill="#260a3f" font-size="44" font-weight="950" font-family="Arial Black, system-ui, sans-serif">$?!</text></g>
+</svg>
