@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
+<defs>
+ <linearGradient id="night" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#101728"/><stop offset="1" stop-color="#12353e"/></linearGradient>
+ <radialGradient id="light" cx=".73" cy=".48" r=".79"><stop stop-color="#246056"/><stop offset="1" stop-color="#152738" stop-opacity="0"/></radialGradient>
+ <linearGradient id="disk" x2=".4" y2="1"><stop stop-color="#397f83"/><stop offset="1" stop-color="#214553"/></linearGradient>
+ <linearGradient id="can" x2="1" y2=".2"><stop stop-color="#4bbafe"/><stop offset=".56" stop-color="#237ec8"/><stop offset="1" stop-color="#153d79"/></linearGradient>
+ <radialGradient id="orb" cx=".25" cy=".26" r=".8"><stop stop-color="#eeb6ff"/><stop offset=".37" stop-color="#b367ea"/><stop offset="1" stop-color="#583486"/></radialGradient>
+ <linearGradient id="mint" x2="0" y2="1"><stop stop-color="#a8ffed"/><stop offset="1" stop-color="#5de0c2"/></linearGradient>
+</defs>
+<rect width="720" height="420" fill="url(#night)"/>
+<rect width="720" height="420" fill="url(#light)"/>
+<g fill="#8be9d3" opacity=".48">
+ <circle cx="305" cy="52" r="2"/><circle cx="403" cy="67" r="2.5"/><circle cx="665" cy="109" r="3"/><circle cx="638" cy="49" r="2"/><circle cx="688" cy="195" r="2"/><circle cx="379" cy="274" r="2"/><circle cx="337" cy="353" r="2.3"/><circle cx="668" cy="366" r="2.4"/>
+</g>
+<ellipse cx="546" cy="350" rx="144" ry="35" fill="#071523" opacity=".63"/>
+<path d="M378 310c0 35 64 57 145 57s145-22 145-57v-16H378z" fill="#162739"/>
+<ellipse cx="523" cy="294" rx="145" ry="57" fill="url(#disk)" stroke="#79f2d9" stroke-width="4"/>
+<ellipse cx="523" cy="294" rx="127" ry="43" fill="none" stroke="#98ecdc" stroke-dasharray="3 13" opacity=".68" stroke-width="2"/>
+<ellipse cx="558" cy="286" rx="91" ry="22" fill="#0b2330" opacity=".54"/>
+<path d="M452 253l87-19 65 27-88 21z" fill="#ffcd7d"/>
+<path d="M452 253l64 29v30l-64-30z" fill="#bc7248"/>
+<path d="M516 282l88-21v30l-88 21z" fill="#e49251"/>
+<path d="M477 248l15-3 64 28-15 4zm64 29l15-4v29l-15 4z" fill="#ffe5a4"/>
+<g transform="rotate(-13 526 233)">
+ <path d="M489 174v78c0 14 76 14 76 0v-78z" fill="url(#can)"/>
+ <path d="M489 205c0 12 76 12 76 0v25c0 12-76 12-76 0z" fill="#d8f5ec"/>
+ <ellipse cx="527" cy="174" rx="38" ry="13" fill="#a6d8ea" stroke="#d0f7f5" stroke-width="2"/>
+ <ellipse cx="527" cy="174" rx="30" ry="9" fill="#628ca9"/>
+</g>
+<g transform="rotate(22 556 148)">
+ <path d="M536 153l25-61q2-5 5 0l15 61z" fill="#fd8e43"/>
+ <path d="M544 134l5-12h25l3 12z" fill="#ffebc3"/>
+ <path d="M530 151h57l-2 10h-57z" fill="#222b3f"/>
+</g>
+<circle cx="626" cy="199" r="27" fill="url(#orb)"/>
+<g fill="#502872"><circle cx="633" cy="188" r="3.8"/><circle cx="641" cy="194" r="3.4"/><circle cx="630" cy="199" r="3.5"/></g>
+<path d="m603 166-13-11m26 4-10-17m-7 42-17-3" fill="none" stroke="#bca8fb" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+<path d="M36 160h324M36 273h334" stroke="#8be9d3" opacity=".26"/>
+<g font-family="Arial Black,Arial,sans-serif" font-weight="900" letter-spacing="-4" paint-order="stroke" stroke="#101b2c" stroke-width="6">
+ <text x="39" y="153" fill="#f2fbff" font-size="86">STACK</text>
+ <text x="39" y="248" fill="url(#mint)" font-size="82" letter-spacing="-5">ATTACK</text>
+</g>
+</svg>
