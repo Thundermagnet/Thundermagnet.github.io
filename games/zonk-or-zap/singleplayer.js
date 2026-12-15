@@ -1,13 +1,17 @@
-import {makeSolo} from './solo.js';
-import {stage} from './dice.js';
+import {makeSolo} from './solo.js?v=solo-table-20261215';
 const $=sel=>document.querySelector(sel);
-const pad=$('#controls'),rows=$('#solo-scores'),label=$('#roll-name'),message=$('#message');
-const tray=stage($('.tray'));
-const glyph=' ⚀⚁⚂⚃⚄⚅';
+const pad=$('#controls'),rows=$('#solo-scores'),message=$('#message');
+const seats=new Map();
+let makeTray;
+function enableTray(seat){
+ try{seat.tray=makeTray?.(seat.el.querySelector('.tray'))??null}catch(error){console.warn('3D dice unavailable:',error)}
+}
+import('./dice.js?v=solo-table-20261215').then(({stage})=>{makeTray=stage;seats.forEach(enableTray)}).catch(error=>console.warn('3D dice unavailable:',error));
+const glyph=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 const number=new Intl.NumberFormat();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let game,state,seen=0,picked=new Set(),turn='',showAt=0,animationId=0,toast=0;
-function begin(){game=makeSolo(2);seen=0;picked.clear();showAt=0;turn='';label.textContent='';state=game.snapshot();render()}
+let game,state,shownRound=0,seen=0,picked=new Set(),turn='',showAt=0,animationId=0,toast=0;
+function begin(){game=makeSolo(2);seen=0;shownRound=0;picked.clear();showAt=0;turn='';clearTimeout(animationId);seats.forEach(({el})=>el.remove());seats.forEach(({tray})=>tray?.dispose());seats.clear();state=game.snapshot();render()}
 function say(text){message.textContent=text;clearTimeout(toast);toast=setTimeout(()=>message.textContent='',2700)}
 function action(type,props={}){
  try{game.action({type,...props});state=game.snapshot();render()}catch(e){say(e.message)}
@@ -23,22 +27,44 @@ function flight(from,to){
 function render(){
  const m=state.me,player=state.players.find(p=>p.id==='you'),winner=state.players.find(p=>p.id===state.winner);
  $('#phase').textContent=winner?winner.name+' wins · '+number.format(winner.total):'Round '+state.round+' · '+({roll:'Roll',zap:'Zap',forced:'Roll again',result:'Scores'})[state.phase];
- const table=state.players.map((p,i)=>'<div data-id="'+p.id+'" class="seat '+(p.id===state.winner?'win ':'')+(p.status==='zonked'?'zonk':'')+'" style="--seat:hsl('+[42,193,278][i]+' 78% 67%)"><span class="name">'+p.name+(p.status==='stopped'?' ✓':'')+'</span><b class="now">'+(p.status==='zonked'?'Zonk':'+'+number.format(p.pending))+'</b><b class="total">'+number.format(p.total)+'</b><span class="chips">◉ '+p.readyChips+'/'+p.chips+'</span></div>').join('');
- if(rows.dataset.markup!==table){rows.dataset.markup=table;rows.innerHTML=table}
+ for(const [i,p] of state.players.entries()){
+  let seat=seats.get(p.id);
+  if(!seat){
+   const el=document.createElement('article');el.className='seat solo-seat';el.dataset.id=p.id;
+   el.style.setProperty('--seat','hsl('+[42,193,278][i]+' 78% 67%)');
+   el.innerHTML='<div class="seat-top"><strong class="name"></strong><b class="total"></b></div><div class="tray"><span class="fallback-dice"></span></div><div class="seat-bottom"><span class="now"></span><span class="chips"></span></div>';
+   rows.append(el);
+   seat={el,tray:null,label:el.querySelector('.fallback-dice')};seats.set(p.id,seat);enableTray(seat);
+   el.querySelector('.name').textContent=p.name;
+  }
+  seat.el.classList.toggle('win',p.id===state.winner);
+  seat.el.classList.toggle('zonk',p.status==='zonked');
+  seat.el.querySelector('.total').textContent=number.format(p.total);
+  const note=p.status==='zonked'?'Zonk':p.status==='stopped'?'Submitted':p.status==='select'?'Rolled':'Ready';
+  seat.el.querySelector('.now').textContent=note+' · +'+number.format(p.pending);
+  seat.el.querySelector('.chips').textContent='Zap '+p.readyChips+'/'+p.chips;
+ }
+ if(shownRound!==state.round){
+  shownRound=state.round;showAt=0;seats.forEach(({tray,label})=>{tray?.clear();label.textContent=''});
+ }
  const active=['roll','forced'].includes(state.phase);
  const key=JSON.stringify([state.round,m.status,m.dice,player.pending,m.remaining]);
  if(key!==turn){turn=key;picked.clear()}
  const events=state.events.filter(e=>e.id>seen);
  if(events.length){
-  for(const e of events.filter(e=>e.kind==='zap'))flight(e.from,e.to);
-  const history=events.filter(e=>e.kind==='roll');
-  const own=history.findLast(e=>e.player==='you');
-  const latest=own||(!active||m.status!=='select'?history.at(-1):null);
-  if(latest){
-   const who=state.players.find(p=>p.id===latest.player);
-   label.textContent=who.name+(tray?'':' '+latest.dice.map(x=>glyph[x]).join(' '));
-   const duration=tray?.toss(latest.dice)||0;
-   if(own&&(active&&m.status==='select')){showAt=performance.now()+Math.min(duration,1150);clearTimeout(animationId);animationId=setTimeout(render,Math.min(duration,1150)+30)}
+  for(const e of events.filter(e=>e.kind==='zap')){
+   flight(e.from,e.to);
+   if(e.to==='you')say(state.players.find(p=>p.id===e.from).name+' zapped you. You must roll again.');
+  }
+  for(const e of events.filter(e=>e.kind==='roll')){
+   const seat=seats.get(e.player);
+   if(!seat)continue;
+   let duration=0;
+   try{duration=seat.tray?.toss(e.dice)||0}catch(error){console.warn('Dice playback unavailable:',error);seat.tray=null}
+   seat.label.textContent=seat.tray?'':e.dice.map(x=>glyph[x]).join(' ');
+   if(e.player==='you'&&active&&m.status==='select'){
+    showAt=performance.now()+duration;clearTimeout(animationId);animationId=setTimeout(render,duration+30);
+   }
   }
   seen=events.at(-1).id;
  }
@@ -72,4 +98,4 @@ full.hidden=!document.fullscreenEnabled;
 full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{say('Fullscreen is unavailable on this device.')}};
 document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen');
 begin();
-setInterval(()=>{if(game.step()){state=game.snapshot();render()}},470);
+setInterval(()=>{const now=Date.now();if(game.step(now)){state=game.snapshot();render()}},130);

@@ -67,5 +67,5 @@ export function stage(el){
   }
   draw(from);return reduced?0:1800;
  }
- return {toss,dispose(){cancelAnimationFrame(animation);ro.disconnect();renderer.dispose()}};
+ return {toss,clear(){cancelAnimationFrame(animation);meshes.forEach(m=>m.visible=false);shadows.forEach(m=>m.visible=false);frame()},dispose(){cancelAnimationFrame(animation);ro.disconnect();renderer.dispose()}};
 }

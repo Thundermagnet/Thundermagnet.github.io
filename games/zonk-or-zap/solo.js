@@ -5,6 +5,7 @@ export function makeSolo(opponents=2, now=Date.now(), die){
  join(match,'you','You');
  for(let i=1;i<=opponents;i++)join(match,'cpu'+i,'CPU '+i);
  play(match,'host',{type:'start'},now,die);
+ const pace=new Map();
  function chooseCpu(id){
   const snapshot=view(match,id),me=snapshot.me;
   if(['roll','forced'].includes(snapshot.phase)){
@@ -26,17 +27,24 @@ export function makeSolo(opponents=2, now=Date.now(), die){
  }
  return {
   snapshot(){return {...view(match,'you'),events:match.events.slice(),deadline:0}},
-  action(command,time=Date.now()){play(match,'you',command,time,die)},
+  action(command,time=Date.now()){const seq=match.seq;play(match,'you',command,time,die);for(const e of match.events)if(e.id>seq&&e.kind==='roll'&&e.player!=='you')pace.set(e.player,time+1875)},
   step(time=Date.now()){
    if(match.phase==='result'){
     if(time>=match.deadline){advance(match,time,die);return true}
     return false;
    }
-   for(const p of match.players.filter(p=>p.id!=='you')){
+   let changed=false;
+   for(const [i,p] of match.players.filter(p=>p.id!=='you').entries()){
+    if(time<(pace.get(p.id)??(now+330+i*220)))continue;
     const a=chooseCpu(p.id);
-    if(a){play(match,p.id,a,time,die);return true}
+    if(a){
+     const seq=match.seq;
+     play(match,p.id,a,time,die);changed=true;
+     pace.set(p.id,time+(a.type==='roll'?1875:425)+i*170);
+     for(const e of match.events)if(e.id>seq&&e.kind==='roll'&&e.player!=='you')pace.set(e.player,time+1875);
+    }
    }
-   return false;
+   return changed;
   }
  };
 }
