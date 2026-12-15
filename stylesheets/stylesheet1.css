@@ -234,3 +234,4 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 
 .game-card--redirection { border-top-color: #59cff5; text-decoration: none; }
 .game-card--redirection .game-release { color: #acebff; }
+.game-experimental { color: #ff6666; margin-inline-end: 0.5rem; }
