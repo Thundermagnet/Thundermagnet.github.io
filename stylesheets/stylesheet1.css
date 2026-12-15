@@ -235,3 +235,7 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 .game-card--redirection { border-top-color: #59cff5; text-decoration: none; }
 .game-card--redirection .game-release { color: #acebff; }
 .game-experimental { color: #ff6666; margin-inline-end: 0.5rem; }
+
+.game-card--zonk { overflow: hidden; }
+.game-card--zonk .game-logo { position: absolute; inset: 0; object-fit: cover; }
+.game-card--zonk .game-release { background: #171021; border-radius: .35rem; padding: .2rem .45rem; }
