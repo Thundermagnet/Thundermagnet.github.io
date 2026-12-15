@@ -9,7 +9,7 @@ let session=null,state=null,visual=null,pick=new Set(),shownDice='',knownEvent=0
 let sequence=[],playing=false,rollTimer=0,previousRev=-1,requestGen=0;
 const html=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
 const button=(id,text,primary=false)=>'<button id="'+id+'"'+(primary?' class="primary"':'')+'>'+text+'</button>';
-const cover='<img class="cover" src="./cover.svg" alt="Zonk or Zap">';
+const cover='<img class="cover" src="./original-box-cover.jpg" alt="Zonk or Zap">';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function alert(text){msg.textContent=text;clearTimeout(toast);if(text)toast=setTimeout(()=>msg.textContent='',4500)}
 async function api(path='',body=undefined,key=session?.key){
@@ -26,14 +26,17 @@ function landing(mode='select'){
  stop();
  root.innerHTML='<section class="landing"><a class="games" href="https://thundermagnet.com/gameMenu.html">‹ Games</a>'+cover+
  (mode==='select'?'<div class="actions">'+button('original','Original',true)+button('prototype','Prototype')+'</div>':
- mode==='prototype'?'<h1>Prototype</h1><p class="subdued">Not available yet.</p>'+button('back','Back'):
+ mode==='original'||mode==='prototype'?'<h1>'+(mode==='original'?'Original':'Prototype')+'</h1><div class="actions">'+button('back','Back')+button('mode-solo','Singleplayer',true)+button('mode-party','Party')+'</div>':
+ mode==='prototype-solo'||mode==='prototype-party'?'<h1>Prototype · '+(mode==='prototype-solo'?'Singleplayer':'Party')+'</h1><p class="subdued">Not available yet.</p>'+button('back','Back'):
  mode==='join'?'<form id="join"><label for="code">Room code</label><input maxlength="4" required pattern="[A-Za-z]{4}" value="'+joinCode+'" id="code" autocomplete="off" autocapitalize="characters"><label for="name">Your name</label><input maxlength="22" required id="name" autocomplete="nickname"><div class="actions">'+button('back','Back')+'<button class="primary">Join</button></div></form>':
  '<div class="actions">'+button('back','Back')+button('host','Host Original',true)+button('joinbtn','Join Original')+'</div>')+'</section>';
+ $('#mode-solo')?.addEventListener('click',()=>{if(mode==='original')location.assign('./singleplayer.html');else landing('prototype-solo')});
+ $('#mode-party')?.addEventListener('click',()=>landing(mode==='original'?'party':'prototype-party'));
  if(mode==='select'&&stored?.code&&(!joinCode||stored.code===joinCode))$('.landing').insertAdjacentHTML('beforeend',button('resume','Resume '+html(stored.code)));
  $('#resume')?.addEventListener('click',goResume);
  $('#original')?.addEventListener('click',()=>landing('original'));
  $('#prototype')?.addEventListener('click',()=>landing('prototype'));
- $('#back')?.addEventListener('click',e=>{e.preventDefault();landing(mode==='join'?'original':'select')});
+ $('#back')?.addEventListener('click',e=>{e.preventDefault();landing(mode==='join'?'party':mode==='party'?'original':mode.startsWith('prototype-')?'prototype':'select')});
  $('#joinbtn')?.addEventListener('click',()=>landing('join'));
  $('#host')?.addEventListener('click',async e=>{
   const b=e.currentTarget;b.disabled=true;
@@ -191,4 +194,4 @@ function refreshPhone(){
  box.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>act('zap',{target:b.dataset.target}));
 }
 function refresh(){if(!session||!state)return;$('#phase').textContent=summary();clock();if(session.id==='host')refreshHost();else refreshPhone()}
-if(joinCode&&stored?.code!==joinCode)landing('join');else landing();
+if(joinCode&&stored?.code!==joinCode)landing('join');else landing(query.get('mode')==='original'?'original':'select');

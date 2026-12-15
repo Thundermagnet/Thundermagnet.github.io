@@ -240,6 +240,11 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 .game-card--zonk .game-logo { position: absolute; inset: 0; object-fit: cover; }
 .game-card--zonk .game-release { background: #171021; border-radius: .35rem; padding: .2rem .45rem; }
 
+.game-release:has(.game-experimental) { left: 20px; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.game-experimental { margin-inline-end: 0; }
+.game-card--zonk .game-release:has(.game-experimental) { background: none; padding: 0; }
+.game-card--zonk .game-release > span { background: #171021; border-radius: .2rem; box-shadow: 0 0 0 .24rem #171021; }
+
 /* A compact confirmation before downloading or joining a browser game. */
 .game-choices.launch-menu {
     width: min(480px, calc(100% - 24px));

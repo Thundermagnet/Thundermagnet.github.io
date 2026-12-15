@@ -33,3 +33,8 @@ header h1{font-size:clamp(1.4rem,4vw,3.4rem);font-weight:950;letter-spacing:-.05
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 #copy-invite{display:block;margin:.7rem auto 0} #invite-url{margin:.6rem auto 0;width:min(31vw,25rem);font-size:.84rem} @media(max-width:520px){#copy-invite{min-height:2.4rem;padding:.35rem .5rem;font-size:.8rem} #invite-url{width:38vw}}
+.solo-screen{min-height:100dvh;padding:clamp(.55rem,1.3vw,1.25rem);display:grid;grid-template-rows:auto minmax(160px,1fr) auto minmax(7rem,auto);gap:.65rem;max-width:100rem;margin:auto}
+.solo-screen .scoreboard{grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.solo-screen .control-panel{justify-items:center;text-align:center}
+.solo-screen header a{text-decoration:none;font-weight:750;color:#dac8ee}
+.solo-screen .tray{min-height:clamp(9rem,42dvh,30rem)}
