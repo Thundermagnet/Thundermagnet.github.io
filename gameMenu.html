@@ -4,8 +4,8 @@
 		<meta charset="utf-8">
 		<title>Games List - Thundermagnet</title>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<link rel="stylesheet" href="stylesheets/stylesheet1.css?v=zonk-cover">
-		<script src="gameMenu.js" defer></script>
+		<link rel="stylesheet" href="stylesheets/stylesheet1.css?v=game-launch-1">
+		<script src="gameMenu.js?v=game-launch-1" defer></script>
 	</head>
 		<body class="games-page">
 			<header id="topbar">
@@ -18,18 +18,30 @@
 			</header>
 			<main class="center-block">
 				<ul class="game-list">
-                    <li><a class="game-card game-card--redirection game-card--zonk" href="/games/zonk-or-zap/"><img class="game-logo" src="images/zonk-or-zap-cover.svg" alt="Zonk or Zap" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
-                    <li><a class="game-card game-card--redirection" href="/games/stack-attack/"><img class="game-logo" src="images/stack-attack-cover.webp" alt="Stack Attack" width="1200" height="700"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
-                    <li><a class="game-card game-card--redirection" href="/games/net-profit/"><img class="game-logo" src="images/net-profit-logo.jpg" alt="Net Profit" width="720" height="405"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
-                    <li><a class="game-card game-card--redirection" href="/games/ten-thousand-isles/"><img class="game-logo" src="images/ten-thousand-isles-logo.svg" alt="Ten Thousand Isles" width="720" height="420"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
-                    <li><a class="game-card game-card--redirection" href="/games/tpir-weird-items/"><img class="game-logo" src="images/tpir-weird-items-logo.svg" alt="The Price is Right, Weird Internet Items Edition" width="720" height="420"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
-                    <li><a class="game-card game-card--redirection" href="/games/party-plinko/"><img class="game-logo" src="images/party-plinko-logo.svg" alt="Party Plinko" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
-					<li><a class="game-card game-card--redirection" href="/games/redirection/"><img class="game-logo" src="images/redirection-logo.svg" alt="Redirection" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection game-card--zonk" href="/games/zonk-or-zap/" data-game-type="Party" data-learning-curve="Easy" data-players="2–32"><img class="game-logo" src="images/zonk-or-zap-cover.svg" alt="Zonk or Zap" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection" href="/games/stack-attack/" data-game-type="Party" data-learning-curve="Easy" data-players="2–16"><img class="game-logo" src="images/stack-attack-cover.webp" alt="Stack Attack" width="1200" height="700"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection" href="/games/net-profit/" data-game-type="Singleplayer" data-learning-curve="Moderate"><img class="game-logo" src="images/net-profit-logo.jpg" alt="Net Profit" width="720" height="405"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection" href="/games/ten-thousand-isles/" data-game-type="Singleplayer / Multiplayer" data-learning-curve="Steep" data-players="2–4, shared screen"><img class="game-logo" src="images/ten-thousand-isles-logo.svg" alt="Ten Thousand Isles" width="720" height="420"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection" href="/games/tpir-weird-items/" data-game-type="Party" data-learning-curve="Easy" data-players="2+, no fixed cap"><img class="game-logo" src="images/tpir-weird-items-logo.svg" alt="The Price is Right, Weird Internet Items Edition" width="720" height="420"><span class="game-release"><span class="game-experimental">Experimental</span> Play in browser</span></a></li>
+                    <li><a class="game-card game-card--redirection" href="/games/party-plinko/" data-game-type="Party" data-learning-curve="Easy" data-players="1+, no fixed cap"><img class="game-logo" src="images/party-plinko-logo.svg" alt="Party Plinko" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
+					<li><a class="game-card game-card--redirection" href="/games/redirection/" data-game-type="Singleplayer" data-learning-curve="Easy"><img class="game-logo" src="images/redirection-logo.svg" alt="Redirection" width="720" height="420"><span class="game-release">Play in browser</span></a></li>
 					<li><button class="game-card" type="button" aria-haspopup="dialog" aria-controls="laser-lightshow-choices"><img class="game-logo" src="images/laser-lightshow-logo.png" alt="Laser Lightshow" width="1280" height="720"><time class="game-release" datetime="2026-11">November 2026</time></button></li>
 					<li><button class="game-card" type="button" aria-haspopup="dialog" aria-controls="beast-hunt-choices"><img class="game-logo" src="images/beast-hunt-logo.png" alt="Beast Hunt" width="1536" height="1024"><time class="game-release" datetime="2026-10">October 2026</time></button></li>
 					<li><button class="game-card" type="button" aria-haspopup="dialog" aria-controls="minetrap-choices"><img class="game-logo" src="images/minetrap-logo.png" alt="Mine Trap Reborn" width="640" height="360"><time class="game-release" datetime="2020-10">October 2020</time></button></li>
 				</ul>
 			</main>
+			<dialog class="game-choices launch-menu" id="game-launch" aria-labelledby="launch-title" aria-describedby="launch-facts">
+				<div class="choices-header">
+					<h2 id="launch-title"></h2>
+					<form method="dialog"><button class="close-choices" aria-label="Close game menu" autofocus>&times;</button></form>
+				</div>
+				<dl class="launch-facts" id="launch-facts">
+					<div><dt>Game type</dt><dd id="launch-type"></dd></div>
+					<div><dt>Learning curve</dt><dd id="launch-curve"></dd></div>
+					<div id="launch-players-row" hidden><dt>Players</dt><dd id="launch-players"></dd></div>
+				</dl>
+				<a class="launch-play" id="launch-play">Play <span aria-hidden="true">&rarr;</span></a>
+			</dialog>
 			<dialog class="game-choices" id="laser-lightshow-choices" aria-labelledby="laser-lightshow-title" aria-describedby="laser-lightshow-prompt">
 				<div class="choices-header">
 					<div><p class="choices-eyebrow">Explore the game</p><h2 id="laser-lightshow-title">Laser Lightshow</h2></div>

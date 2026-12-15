@@ -239,3 +239,36 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 .game-card--zonk { overflow: hidden; }
 .game-card--zonk .game-logo { position: absolute; inset: 0; object-fit: cover; }
 .game-card--zonk .game-release { background: #171021; border-radius: .35rem; padding: .2rem .45rem; }
+
+/* A compact confirmation before downloading or joining a browser game. */
+.game-choices.launch-menu {
+    width: min(480px, calc(100% - 24px));
+    padding: clamp(20px, 4vw, 32px);
+}
+.launch-menu .choices-header { gap: 12px; align-items: flex-start; }
+.launch-menu .choices-header h2 { font-size: clamp(1.45rem, 5vw, 2rem); overflow-wrap: anywhere; }
+.launch-facts { margin: 20px 0; }
+.launch-facts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    line-height: 1.35;
+}
+.launch-facts > [hidden] { display: none; }
+.launch-facts dt { color: var(--muted); font-size: 0.9rem; }
+.launch-facts dd { margin: 0; text-align: end; font-weight: 650; overflow-wrap: anywhere; }
+.launch-play {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 6px;
+    background: var(--yellow);
+    color: #171013;
+    font-weight: 750;
+}
+.launch-play:hover, .launch-play:focus-visible { color: #171013; background: #ffe292; }
