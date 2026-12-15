@@ -1,6 +1,17 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zonk or Zap: Original Singleplayer</title><link rel="stylesheet" href="./styles.css?v=solo-table-20261215"></head>
-<body><main class="solo-screen">
-<header><div><h1>Zonk or Zap</h1><p id="phase"></p></div><div class="actions"><a href="./?mode=original">‹ Back</a><button id="fullscreen" type="button">Fullscreen</button></div></header>
-<section class="solo-table" id="solo-scores" aria-label="Dice table"></section>
-<div class="control-panel" id="controls"></div>
-</main><div id="message" role="status" aria-live="polite"></div><script type="module" src="./singleplayer.js?v=solo-table-20261215"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zonk or Zap: Original Singleplayer</title>
+<link rel="stylesheet" href="./solo-tabletop.css?v=one-table-20261215">
+</head>
+<body>
+<main>
+<header><a href="./?mode=original" aria-label="Back to modes">‹ Back</a><div id="phase" role="status"></div><button id="fullscreen" type="button">Fullscreen</button></header>
+<div id="solo-scores" class="physical-table" aria-label="Shared dice table"></div>
+<div id="message" role="status" aria-live="polite"></div>
+</main>
+<script type="module" src="./singleplayer.js?v=one-table-20261215"></script>
+</body>
+</html>

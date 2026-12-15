@@ -1,101 +1,161 @@
-import {makeSolo} from './solo.js?v=solo-table-20261215';
-const $=sel=>document.querySelector(sel);
-const pad=$('#controls'),rows=$('#solo-scores'),message=$('#message');
-const seats=new Map();
-let makeTray;
-function enableTray(seat){
- try{seat.tray=makeTray?.(seat.el.querySelector('.tray'))??null}catch(error){console.warn('3D dice unavailable:',error)}
-}
-import('./dice.js?v=solo-table-20261215').then(({stage})=>{makeTray=stage;seats.forEach(enableTray)}).catch(error=>console.warn('3D dice unavailable:',error));
+import {makeSolo} from './solo.js';
+import {score} from './original-rules.js';
+const $=s=>document.querySelector(s), table=$('#solo-scores'), live=$('#message'), phase=$('#phase');
+const format=new Intl.NumberFormat(), pretty=n=>format.format(n);
+const seats=new Map(), dice=[], picked=new Set();
+const fallbackPos={you:[.5,.83],cpu1:[.21,.24],cpu2:[.79,.24]};
 const glyph=['','⚀','⚁','⚂','⚃','⚄','⚅'];
-const number=new Intl.NumberFormat();
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let game,state,shownRound=0,seen=0,picked=new Set(),turn='',showAt=0,animationId=0,toast=0;
-function begin(){game=makeSolo(2);seen=0;shownRound=0;picked.clear();showAt=0;turn='';clearTimeout(animationId);seats.forEach(({el})=>el.remove());seats.forEach(({tray})=>tray?.dispose());seats.clear();state=game.snapshot();render()}
-function say(text){message.textContent=text;clearTimeout(toast);toast=setTimeout(()=>message.textContent='',2700)}
-function action(type,props={}){
- try{game.action({type,...props});state=game.snapshot();render()}catch(e){say(e.message)}
+let game,state,rig=null,seen=0,round=0,rollKey='',showAt=0,timer,firstRoll=false;
+function btn(label,fn,props={}){
+ const el=document.createElement('button');el.type='button';el.textContent=label;
+ Object.assign(el,props);el.onclick=fn;return el;
+}
+function makeSeat(id,name){
+ const el=document.createElement('section');
+ el.className='table-seat';el.dataset.id=id;
+ el.innerHTML='<div class="seat-plaque"><strong></strong><output class="total"></output></div><div class="seat-score"></div><div class="table-zonk" role="status" hidden></div><div class="seat-actions"></div><span class="rival-dice" aria-hidden="true"></span>';
+ el.querySelector('strong').textContent=name;
+ el.querySelector('.table-zonk').textContent=id==='you'?'ZONK!':name+' ZONKED!';
+ table.append(el);
+ seats.set(id,{el,actions:el.querySelector('.seat-actions'),zAt:0,values:[],controls:''});
+}
+for(const [i,id] of ['you','cpu1','cpu2'].entries())makeSeat(id,i?'CPU '+i:'You');
+for(let i=0;i<6;i++){
+ const b=btn('',event=>toggle(event.detail?pickScene(event,i):i));b.className='table-die';b.dataset.die=i;b.hidden=true;
+ b.setAttribute('aria-pressed','false');table.append(b);dice.push(b);
+}
+function pickScene(event,fallback=-1){
+ if(!rig)return fallback;
+ const bounds=table.getBoundingClientRect();
+ const hit=rig.pick(event.clientX-bounds.left,event.clientY-bounds.top);
+ return hit>=0?hit:fallback;
+}
+table.addEventListener('click',event=>{if(event.target===table&&canSelect())toggle(pickScene(event));});
+function placeSeat(id,p){
+ const s=seats.get(id), pad=id==='you'?115:52;
+ const x=Math.max(pad,Math.min(table.clientWidth-pad,p.x));
+ s.el.style.left=x+'px';
+ const room=Math.min(table.clientWidth*.25,205);
+ s.el.style.setProperty('--zonk-shift',(Math.max(room,Math.min(table.clientWidth-room,x))-x)+'px');
+ s.el.style.top=Math.max(55,Math.min(table.clientHeight-(id==='you'?99:60),p.y))+'px';
+}
+function placeDie(i,p,diameter){
+ const b=dice[i];b.style.left=p.x+'px';b.style.top=p.y+'px';
+ b.style.setProperty('--die-hit',diameter+'px');
+}
+function layoutFallback(){
+ if(rig)return;
+ for(const [id,[x,y]] of Object.entries(fallbackPos))placeSeat(id,{x:x*table.clientWidth,y:y*table.clientHeight});
+ const n=state?.me.dice.length??0,w=Math.min(63,table.clientWidth/5.4);
+ for(let i=0;i<n;i++){
+  const row=i<3?0:1,col=i%3;
+  placeDie(i,{x:table.clientWidth*.5+(col-1)*w,y:table.clientHeight*.52+(row-.5)*w},w*.81);
+ }
+}
+new ResizeObserver(layoutFallback).observe(table);
+import('./solo-tabletop.js?v=one-table-20261215').then(({tabletop})=>{
+ rig=tabletop(table,{seat:placeSeat,die:placeDie});
+ if(!rig)return;
+ table.classList.add('is-3d');
+ for(const [id,s] of seats)if(s.values.length)rig.toss(id,s.values);
+ rig.selected(picked);
+ render();
+}).catch(error=>console.warn('Using tabletop dice fallback:',error));
+
+function reset(){
+ game=makeSolo(2);seen=0;round=0;rollKey='';showAt=0;firstRoll=false;picked.clear();clearTimeout(timer);state=game.snapshot();
+ live.textContent='';render();
+}
+function act(type,args={}){
+ try{
+  if(type==='roll')firstRoll=true;
+  game.action({type,...args});state=game.snapshot();live.textContent='';render();
+ }catch(e){live.textContent=e.message}
+}
+function toggle(i){
+ if(!dice[i]||dice[i].hidden||!canSelect())return;
+ if(picked.has(i))picked.delete(i);else picked.add(i);
+ live.textContent='';rig?.selected(picked);render();
 }
 function flight(from,to){
- const a=rows.querySelector('[data-id="'+from+'"]'),b=rows.querySelector('[data-id="'+to+'"]');if(!a||!b||reduced)return;
- const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),chip=document.createElement('img');
- chip.src='./ZapTokenFront.png';chip.className='chipflight';chip.style.left=(x.x+x.width/2-20)+'px';chip.style.top=(x.y-10)+'px';document.body.append(chip);
- const dx=y.x+y.width/2-x.x-x.width/2,dy=y.y-x.y;
- const motion=chip.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+dx/2+'px,'+(dy/2-60)+'px) rotate(190deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(360deg)',opacity:0}],{duration:650,easing:'ease-out'});
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const a=seats.get(from).el,b=seats.get(to).el;
+ const chip=document.createElement('img');chip.className='table-zap-chip';chip.alt='';chip.src='./ZapTokenFront.png';
+ chip.style.left=a.style.left;chip.style.top=a.style.top;table.append(chip);
+ const dx=b.offsetLeft-a.offsetLeft,dy=b.offsetTop-a.offsetTop;
+ const motion=chip.animate([{transform:'translate(-50%,-50%) rotate(0)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-80)+'px) rotate(170deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(350deg)',opacity:0}],{duration:650,easing:'ease-out'});
  motion.onfinish=motion.oncancel=()=>chip.remove();
 }
-function render(){
- const m=state.me,player=state.players.find(p=>p.id==='you'),winner=state.players.find(p=>p.id===state.winner);
- $('#phase').textContent=winner?winner.name+' wins · '+number.format(winner.total):'Round '+state.round+' · '+({roll:'Roll',zap:'Zap',forced:'Roll again',result:'Scores'})[state.phase];
- for(const [i,p] of state.players.entries()){
-  let seat=seats.get(p.id);
-  if(!seat){
-   const el=document.createElement('article');el.className='seat solo-seat';el.dataset.id=p.id;
-   el.style.setProperty('--seat','hsl('+[42,193,278][i]+' 78% 67%)');
-   el.innerHTML='<div class="seat-top"><strong class="name"></strong><b class="total"></b></div><div class="tray"><span class="fallback-dice"></span></div><div class="seat-bottom"><span class="now"></span><span class="chips"></span></div>';
-   rows.append(el);
-   seat={el,tray:null,label:el.querySelector('.fallback-dice')};seats.set(p.id,seat);enableTray(seat);
-   el.querySelector('.name').textContent=p.name;
-  }
-  seat.el.classList.toggle('win',p.id===state.winner);
-  seat.el.classList.toggle('zonk',p.status==='zonked');
-  seat.el.querySelector('.total').textContent=number.format(p.total);
-  const note=p.status==='zonked'?'Zonk':p.status==='stopped'?'Submitted':p.status==='select'?'Rolled':'Ready';
-  seat.el.querySelector('.now').textContent=note+' · +'+number.format(p.pending);
-  seat.el.querySelector('.chips').textContent='Zap '+p.readyChips+'/'+p.chips;
- }
- if(shownRound!==state.round){
-  shownRound=state.round;showAt=0;seats.forEach(({tray,label})=>{tray?.clear();label.textContent=''});
- }
- const active=['roll','forced'].includes(state.phase);
- const key=JSON.stringify([state.round,m.status,m.dice,player.pending,m.remaining]);
- if(key!==turn){turn=key;picked.clear()}
- const events=state.events.filter(e=>e.id>seen);
- if(events.length){
-  for(const e of events.filter(e=>e.kind==='zap')){
-   flight(e.from,e.to);
-   if(e.to==='you')say(state.players.find(p=>p.id===e.from).name+' zapped you. You must roll again.');
-  }
-  for(const e of events.filter(e=>e.kind==='roll')){
-   const seat=seats.get(e.player);
-   if(!seat)continue;
-   let duration=0;
-   try{duration=seat.tray?.toss(e.dice)||0}catch(error){console.warn('Dice playback unavailable:',error);seat.tray=null}
-   seat.label.textContent=seat.tray?'':e.dice.map(x=>glyph[x]).join(' ');
-   if(e.player==='you'&&active&&m.status==='select'){
-    showAt=performance.now()+duration;clearTimeout(animationId);animationId=setTimeout(render,duration+30);
-   }
-  }
-  seen=events.at(-1).id;
- }
- const btn=(text,attr,main=false)=>'<button '+attr+(main?' class="primary"':'')+'>'+text+'</button>';
- let html='';
- if(winner)html=btn('Play again','id="again"',true);
- else if(state.phase==='result')html='<h2>Round scored</h2>';
- else if(state.phase==='zap'){
-  const targets=state.players.filter(p=>m.targets.includes(p.id));
-  html=targets.length?'<h2>Zap a player</h2><div class="actions">'+targets.map(p=>btn(p.name+' · '+number.format(p.pending),'data-target="'+p.id+'"',true)).join('')+(m.mustZap?'':btn('Pass','data-target="pass"'))+'</div>':'<h2>Waiting for Zap decisions</h2>';
- }else if(player.status==='zonked')html='<h2>Zonk</h2>';
- else if(m.status==='stopped')html='<h2>Score submitted</h2>';
- else if(m.status==='ready')html='<div class="actions">'+btn('Roll '+m.remaining+(m.remaining===1?' die':' dice'),'id="roll"',true)+(m.mayStop?btn('Submit '+number.format(player.pending),'id="bank"'):'')+'</div>';
- else if(m.status==='select'){
-  html=performance.now()<showAt?'<h2>Rolling…</h2>':'<h2>Keep scoring dice</h2><div class="dice">'+m.dice.map((n,i)=>'<button class="die'+(picked.has(i)?' picked':'')+'" aria-label="Die '+(i+1)+': '+n+'" aria-pressed="'+picked.has(i)+'" data-die="'+i+'">'+glyph[n]+'</button>').join('')+'</div><div class="actions">'+btn('Keep selected','id="keep" '+(picked.size?'':'disabled'),true)+btn('Select best','id="suggest"')+'</div>';
- }
- if(active&&m.kept.length)html+='<p class="subdued">Kept: '+m.kept.map(i=>glyph[i]).join(' ')+'</p>';
- if(pad.dataset.markup!==html){
-  pad.dataset.markup=html;pad.innerHTML=html;
-  $('#roll')?.addEventListener('click',()=>action('roll'));
-  $('#keep')?.addEventListener('click',()=>action('keep',{indices:[...picked]}));
-  $('#bank')?.addEventListener('click',()=>action('stop'));
-  $('#again')?.addEventListener('click',begin);
-  $('#suggest')?.addEventListener('click',()=>{picked=new Set(m.best);render();$('#keep')?.focus()});
-  pad.querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.die);if(picked.has(i))picked.delete(i);else picked.add(i);render();pad.querySelector('[data-die="'+i+'"]')?.focus()});
-  pad.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>action('zap',{target:b.dataset.target}));
- }
+const active=()=>['roll','forced'].includes(state.phase);
+const canSelect=()=>active()&&state.me.status==='select'&&performance.now()>=showAt;
+function rerenderSoon(delay){
+ clearTimeout(timer);timer=setTimeout(render,delay+28);
 }
+function render(){
+ const me=state.me,human=state.players[0],winner=state.players.find(p=>p.id===state.winner),now=performance.now();
+ if(round!==state.round){
+  round=state.round;showAt=0;firstRoll=false;rig?.clear();
+  for(const s of seats.values()){s.values=[];s.zAt=0;}
+ }
+ const events=state.events.filter(e=>e.id>seen);
+ const key=JSON.stringify([round,me.status,me.dice,human.pending,me.remaining]);
+ if(key!==rollKey||events.some(e=>e.kind==='roll'&&e.player==='you')){rollKey=key;picked.clear();rig?.selected(picked)}
+ let delayed=0;
+ for(const e of events){
+  if(e.kind==='zap'){flight(e.from,e.to);if(e.to==='you')live.textContent='You were zapped. Roll again.';}
+  if(e.kind!=='roll')continue;
+  const s=seats.get(e.player);s.values=e.dice;
+  const ms=rig?.toss(e.player,e.dice)||0;
+  s.zAt=performance.now()+ms;
+  delayed=Math.max(delayed,ms);
+  if(e.player==='you'){firstRoll=true;showAt=s.zAt}
+ }
+ if(events.length)seen=events.at(-1).id;
+ if(delayed)rerenderSoon(delayed);
+ const select=canSelect(), rolling=now<showAt;
+ const amount=score([...picked].map(i=>me.dice[i]));
+ rig?.focus(firstRoll&&((active()&&['ready','select'].includes(me.status))||rolling));
+ table.classList.toggle('your-throw',firstRoll&&active()&&['ready','select'].includes(me.status));
+ phase.textContent=winner?winner.name+' wins '+pretty(winner.total):'Round '+round+' · '+({roll:'Roll',zap:'Zap',forced:'Roll again',result:'Scores'})[state.phase];
+ for(const p of state.players){
+  const s=seats.get(p.id);
+  s.el.querySelector('.total').textContent=pretty(p.total);
+  s.el.querySelector('.seat-score').textContent='Round '+pretty(p.pending)+' · '+p.readyChips+' Zap'+(p.readyChips===1?'':'s');
+  s.el.querySelector('.table-zonk').hidden=p.status!=='zonked'||now<s.zAt;
+  s.el.querySelector('.rival-dice').textContent=p.id==='you'?'':s.values.map(n=>glyph[n]).join(' ');
+  const target=state.phase==='zap'&&me.targets.includes(p.id);
+  let controls=p.id==='you'?(winner?'again':state.phase==='zap'&&me.targets.length&&!me.mustZap?'pass':select?'keep':active()&&me.status==='ready'?'roll'+(me.mayStop?'bank':''):''):target?'zap':'';
+  if(s.controls!==controls){
+   s.controls=controls;s.actions.replaceChildren();
+   if(controls==='again')s.actions.append(btn('Play again',reset,{id:'again'}));
+   if(controls==='zap'){const b=btn('Zap',()=>act('zap',{target:p.id}));b.dataset.target=p.id;s.actions.append(b)}
+   if(controls==='pass'){const b=btn('Pass Zap',()=>act('zap',{target:'pass'}));b.dataset.target='pass';s.actions.append(b)}
+   if(controls==='keep'){
+    const keep=btn('',()=>act('keep',{indices:[...picked]}),{id:'keep'});
+    s.actions.append(keep);
+   }
+   if(controls.startsWith('roll'))s.actions.append(btn('Roll',()=>act('roll'),{id:'roll'}));
+   if(controls==='rollbank')s.actions.append(btn('Bank',()=>act('stop'),{id:'bank'}));
+  }
+  if(p.id==='you'){
+   const keep=s.actions.querySelector('#keep'),roll=s.actions.querySelector('#roll'),bank=s.actions.querySelector('#bank');
+   if(keep){keep.disabled=!amount;keep.textContent=amount?'Keep +'+pretty(amount):picked.size?'No score':'Keep +0';keep.setAttribute('aria-label',keep.textContent);}
+   if(roll)roll.textContent='Roll '+me.remaining+(me.remaining===1?' die':' dice');
+   if(bank)bank.textContent='Bank '+pretty(p.pending);
+  }
+ }
+ for(let i=0;i<dice.length;i++){
+  const b=dice[i],n=me.dice[i];b.hidden=!select||!n;
+  if(n){b.textContent=glyph[n];b.setAttribute('aria-label','Die '+(i+1)+': '+n);b.setAttribute('aria-pressed',String(picked.has(i)));}
+ }
+ const next=Math.max(showAt,...[...seats.values()].map(s=>s.zAt))-performance.now();
+ if(next>0&&!delayed)rerenderSoon(next);
+ layoutFallback();
+}
+
 const full=$('#fullscreen');
 full.hidden=!document.fullscreenEnabled;
-full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{say('Fullscreen is unavailable on this device.')}};
+full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{live.textContent='Fullscreen is unavailable on this device.'}}
 document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen');
-begin();
-setInterval(()=>{const now=Date.now();if(game.step(now)){state=game.snapshot();render()}},130);
+reset();
+setInterval(()=>{if(game.step()){state=game.snapshot();render()}},125);
