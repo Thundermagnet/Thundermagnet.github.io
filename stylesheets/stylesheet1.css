@@ -327,3 +327,12 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
     font-weight: 750;
 }
 .launch-play:hover, .launch-play:focus-visible { color: #171013; background: #ffe292; }
+
+/* Fade page chrome independently while the selected artwork stays in the dialog. */
+.games-page #topbar, .games-page .center-block { transition: opacity 360ms ease; }
+.games-page.game-preview-active #topbar, .games-page.game-preview-active .center-block { opacity: 0; }
+.launch-source .game-logo { visibility: hidden; }
+.launch-art { inset: 0 auto auto 0; width: 100%; height: 100%; background: none; }
+@media (prefers-reduced-motion: reduce) {
+    .games-page #topbar, .games-page .center-block { transition: none; }
+}

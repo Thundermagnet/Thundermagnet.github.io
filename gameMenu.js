@@ -9,16 +9,33 @@ if (launchDialog && typeof launchDialog.showModal === 'function') {
     const fields = Object.fromEntries(['title', 'type', 'curve', 'players', 'players-row', 'play']
         .map((key) => [key, document.getElementById('launch-' + key)]));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let source = null, motion = [], closing = false;
+    let source = null, motion = [], closing = false, cycle = 0;
+    let downOutside = false;
 
-    function animate(opening) {
+    function artworkRect() {
+        const logo = source.querySelector("img");
+        const box = logo.getBoundingClientRect();
+        const ratio = (logo.naturalWidth || Number(logo.getAttribute("width")) || box.width) /
+            (logo.naturalHeight || Number(logo.getAttribute("height")) || box.height);
+        const width = Math.min(box.width, box.height * ratio);
+        const height = width / ratio;
+        return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width, height, ratio };
+    }
+
+    function animate(opening, startFrames = null, duration = 430) {
         const [{ left, top, width, height }, box, stage] = [
             source.getBoundingClientRect(), panel.getBoundingClientRect(), launchDialog.getBoundingClientRect()
         ];
         if (!stage.width || !stage.height || !box.width || !box.height || !width || !height) return [];
-        const x = left - stage.left, y = top - stage.top;
+        const thumb = artworkRect();
+        const coverWidth = Math.max(stage.width, stage.height * thumb.ratio);
+        const coverHeight = coverWidth / thumb.ratio;
+        const coverX = (stage.width - coverWidth) / 2;
+        const coverY = (stage.height - coverHeight) / 2;
+        Object.assign(art.style, { width: coverWidth + "px", height: coverHeight + "px", left: coverX + "px", top: coverY + "px" });
+        const x = thumb.left - stage.left - coverX, y = thumb.top - stage.top - coverY;
         const fromArt = {
-            transform: 'translate(' + x + 'px,' + y + 'px) scale(' + width / stage.width + ',' + height / stage.height + ')',
+            transform: "translate(" + x + "px," + y + "px) scale(" + thumb.width / coverWidth + ")",
             opacity: 1
         };
         const fromPanel = {
@@ -27,31 +44,59 @@ if (launchDialog && typeof launchDialog.showModal === 'function') {
                 Math.min(0.82, width / box.width) + ',' + Math.min(0.82, height / box.height) + ')',
             opacity: 0
         };
-        const time = { duration: 430, fill: 'both', easing: opening ? 'cubic-bezier(.19,.8,.24,1)' : 'cubic-bezier(.48,0,.54,1)' };
-        const run = (element, from, to) => element.animate(opening ? [from, to] : [to, from], time);
+        const time = { duration, fill: 'both', easing: opening ? 'cubic-bezier(.19,.8,.24,1)' : 'cubic-bezier(.48,0,.54,1)' };
+        const run = (element, from, to, index) => element.animate(opening ? [from, to] : [startFrames?.[index] || to, from], time);
         return [
-            run(art, fromArt, { transform: 'none', opacity: 0.48 }),
-            run(shade, { opacity: 0 }, { opacity: 1 }),
-            run(panel, fromPanel, { transform: 'none', opacity: 1 })
+            run(art, fromArt, { transform: 'none', opacity: 0.48 }, 0),
+            run(shade, { opacity: 0 }, { opacity: 1 }, 1),
+            run(panel, fromPanel, { transform: 'none', opacity: 1 }, 2)
         ];
+    }
+
+    function resetPreview() {
+        ++cycle;
+        [art, shade, panel].forEach((element) => element.getAnimations().forEach((a) => a.cancel()));
+        motion = [];
+        closing = false;
+        downOutside = false;
+        source?.classList.remove("launch-source");
+        document.body.classList.remove("game-preview-active");
+    }
+
+    function finishClose() {
+        // Reset synchronously: the native close event is queued and may arrive after a reopen.
+        const card = source;
+        resetPreview();
+        source = null;
+        launchDialog.close();
+        card?.focus({ preventScroll: true });
     }
 
     function closePreview() {
         if (!launchDialog.open || closing) return;
         if (reduced.matches || !motion.length) {
-            launchDialog.close();
+            finishClose();
             return;
         }
         closing = true;
-        // If Back is tapped mid-open, retrace the current path without a jump.
-        if (motion.some((a) => a.playState === 'running' || a.pending)) {
-            motion.forEach((a) => a.reverse());
-        } else {
-            motion.forEach((a) => a.cancel());
-            motion = animate(false);
-        }
+        document.body.classList.remove("game-preview-active");
+        const currentCycle = cycle;
+        // Start at the rendered frame, even if Back was pressed before the opening animation painted.
+        const progress = Math.min(430, Math.max(0, Number(motion[0].currentTime ?? 0)));
+        const frame = progress < 430 ? [art, shade, panel].map((element) => {
+            const style = getComputedStyle(element);
+            return { transform: style.transform, opacity: style.opacity };
+        }) : null;
+        motion.forEach((a) => a.cancel());
+        motion = animate(false, frame, Math.max(80, progress));
+        const settle = () => {
+            if (cycle === currentCycle && closing && launchDialog.open) finishClose();
+        };
+        // A suspended tab or a same-frame open/close can defer animation events.
+        const timer = setTimeout(settle, Math.max(80, progress) + 70);
         Promise.allSettled(motion.map((a) => a.finished)).then(() => {
-            if (closing && launchDialog.open) launchDialog.close();
+            clearTimeout(timer);
+            settle();
         });
     }
 
@@ -61,6 +106,7 @@ if (launchDialog && typeof launchDialog.showModal === 'function') {
         card.addEventListener('click', (event) => {
             event.preventDefault();
             if (launchDialog.open) return;
+            resetPreview();
             source = card;
             const { gameType, learningCurve, players } = card.dataset;
             const logo = card.querySelector('img');
@@ -72,15 +118,26 @@ if (launchDialog && typeof launchDialog.showModal === 'function') {
             fields.play.href = card.href;
             image.src = logo.currentSrc || logo.src;
             launchDialog.showModal();
-            if (!reduced.matches && typeof art.animate === 'function') motion = animate(true);
+            document.body.classList.add('game-preview-active');
+            if (!reduced.matches && typeof art.animate === 'function') {
+                motion = animate(true);
+                if (motion.length) source.classList.add('launch-source');
+            } else {
+                art.removeAttribute('style');
+            }
         });
+    });
+    launchDialog.addEventListener('close', () => {
+        if (!launchDialog.open && source) {
+            resetPreview();
+            source = null;
+        }
     });
     back.addEventListener('click', closePreview);
     launchDialog.addEventListener('cancel', (event) => {
         event.preventDefault();
         closePreview();
     });
-    let downOutside = false;
     launchDialog.addEventListener('pointerdown', (event) => {
         downOutside = !panel.contains(event.target);
     });
@@ -88,20 +145,12 @@ if (launchDialog && typeof launchDialog.showModal === 'function') {
         if (downOutside && !panel.contains(event.target)) closePreview();
         downOutside = false;
     });
-    launchDialog.addEventListener('close', () => {
-        motion.forEach((a) => a.cancel());
-        motion = [];
-        closing = false;
-        downOutside = false;
-        source?.focus({ preventScroll: true });
-        source = null;
-    });
     fields.play.addEventListener('click', (event) => {
         if (closing) {
             event.preventDefault();
             return;
         }
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) launchDialog.close();
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) finishClose();
     });
 }
 
