@@ -53,7 +53,7 @@ function layoutFallback(){
  }
 }
 new ResizeObserver(layoutFallback).observe(table);
-import('./solo-tabletop.js?v=one-table-20261215').then(({tabletop})=>{
+import('./solo-tabletop.js?v=one-table-20261215b').then(({tabletop})=>{
  rig=tabletop(table,{seat:placeSeat,die:placeDie});
  if(!rig)return;
  table.classList.add('is-3d');

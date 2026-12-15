@@ -45,6 +45,26 @@ function throwDice(id,values,materials){
   w.step(step);
   if(n%2===0||n===239)samples.push(bodies.map(b=>[b.position.x,b.position.y,b.position.z,b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w]));
  }
+ // Settle human dice into non-overlapping positions along the near edge.
+ // Keep the physical tumble, then ease into the resting spots so every die
+ // can be read and clicked even when the physics landed them in a cluster.
+ if(home){
+  const last=samples.at(-1);
+  const sorted=last.map((p,i)=>({i,x:p[0]})).sort((a,b)=>a.x-b.x);
+  const gap=1.16, edge=3.45, z=2.25;
+  const xs=sorted.map((o,i)=>Math.min(edge-(sorted.length-1-i)*gap,Math.max(-edge+i*gap,o.x)));
+  for(let i=1;i<xs.length;i++)xs[i]=Math.max(xs[i],xs[i-1]+gap);
+  for(let n=0;n<=15;n++){
+   const t=ease(n/15);
+   const next=last.map(p=>p.slice());
+   for(let j=0;j<sorted.length;j++){
+    const p=next[sorted[j].i];
+    p[0]+=t*(xs[j]-p[0]);
+    p[2]+=t*(T.MathUtils.clamp(p[2],z-.35,z+.35)-p[2]);
+   }
+   samples.push(next);
+  }
+ }
  return {samples,faces:bodies.map((b,i)=>materialOrder(b,values[i],materials))};
 }
 export function tabletop(el,overlays){
