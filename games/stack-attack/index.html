@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101825">
+<title>Stack Attack</title>
+<link rel="icon" href="./badge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./game.js"></script>
+</head>
+<body>
+<main>
+<section id="welcome" class="welcome">
+ <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+ <h1>Stack <em>Attack</em></h1>
+ <div id="menu" class="menu">
+  <button id="make" class="main-action">Host lobby</button>
+  <button id="join-open">Join lobby</button>
+  <button id="local-open">Play on this screen</button>
+ </div>
+ <form id="join-form" hidden>
+  <label>Lobby code<input id="code" name="code" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" spellcheck="false" required></label>
+  <label>Your name<input name="name" maxlength="20" autocomplete="nickname" required></label>
+  <div class="row"><button type="button" class="back">Back</button><button type="submit" class="main-action">Join</button></div>
+ </form>
+ <form id="local-form" hidden>
+  <label>Players<input name="names" value="Player 1, Player 2" required></label>
+  <small>Separate names with commas.</small>
+  <div class="row"><button type="button" class="back">Back</button><button type="submit" class="main-action">Set up</button></div>
+ </form>
+ <p id="welcome-error" class="error" role="alert"></p>
+</section>
+<section id="match" class="match" hidden>
+ <canvas id="arena" aria-label="3D stacking circle"></canvas>
+ <header class="top">
+  <div><strong>Stack <em>Attack</em></strong><span id="round"></span></div>
+  <button id="leave" class="quiet">Leave</button>
+ </header>
+ <aside id="scoreboard" aria-label="Scores"></aside>
+ <div id="turn-display" class="turn-display" aria-live="polite"><h2 id="turn-title"></h2><p id="turn-subtitle"></p><div id="clock" class="turn-clock" hidden><span id="clock-number" role="timer"></span><progress id="clock-bar" value="0" max="1" aria-label="Time remaining"></progress></div></div>
+ <section id="lobby" class="lobby" hidden>
+  <div id="join-ticket"><img id="qr" width="132" height="132" alt="Scan to join"><strong id="lobby-code"></strong><button class="quiet" id="copy-link">Copy join link</button></div>
+  <form id="start-form"><label>Rounds <input name="rounds" type="number" min="1" max="12" value="5" required></label><button id="start" class="main-action" type="submit">Start match</button></form>
+ </section>
+ <section id="controls" class="controls" hidden>
+  <div id="choices" class="choices" hidden>
+   <button data-tier="easy" class="easy"><strong>Easy</strong><span>1 point</span></button>
+   <button data-tier="medium" class="medium"><strong>Medium</strong><span>2 points</span></button>
+   <button data-tier="hard" class="hard"><strong>Hard</strong><span>3 points</span></button>
+  </div>
+  <div id="aim" class="aim" hidden>
+   <div class="aim-pad-wrap"><div id="pad" class="aim-pad" role="application" aria-label="Aim the drop. Use the arrow keys to adjust your aim." tabindex="0"><span id="cross"></span></div></div>
+   <div class="aim-actions">
+    <label for="rotation">Rotate</label><input type="range" id="rotation" min="0" max="360" value="0">
+    <button id="drop" class="main-action">Drop</button>
+   </div>
+  </div>
+  <button id="skip" class="quiet" hidden>Skip turn</button>
+ </section>
+ <p id="match-error" class="error floating" role="alert"></p>
+</section>
+</main>
+</body>
+</html>

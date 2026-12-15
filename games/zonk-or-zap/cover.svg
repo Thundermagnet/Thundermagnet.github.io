@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" role="img" aria-labelledby="title">
+<title id="title">Zonk or Zap</title>
+<defs>
+<linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#301455"/><stop offset=".5" stop-color="#181027"/><stop offset="1" stop-color="#371a5b"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#9e57eb" stop-opacity=".6"/><stop offset="1" stop-color="#9e57eb" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff2be"/><stop offset=".63" stop-color="#ffcb69"/><stop offset="1" stop-color="#ef962f"/></linearGradient>
+<linearGradient id="die" x2="1" y2="1"><stop stop-color="#fff4dc"/><stop offset="1" stop-color="#cdb7b3"/></linearGradient>
+<pattern id="felt" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#f3d4ff" opacity=".12"/></pattern>
+</defs>
+<path fill="url(#bg)" d="M0 0h720v420H0z"/><path fill="url(#felt)" d="M0 0h720v420H0z"/><ellipse cx="362" cy="214" rx="360" ry="220" fill="url(#halo)"/>
+<path d="M0 377 544 0h68L0 412zm720-333L158 420H95L720 8z" fill="#c98afc" opacity=".12"/>
+<g transform="translate(122 265) rotate(-26)"><rect x="-49" y="-57" width="98" height="99" rx="19" fill="#402453" stroke="#b67af1" stroke-width="3"/><rect x="-49" y="-62" width="98" height="92" rx="17" fill="url(#die)"/><g fill="#3d204d"><circle cx="-25" cy="-38" r="8"/><circle cy="-17" r="8"/><circle cx="25" cy="4" r="8"/></g></g>
+<g transform="translate(591 127) rotate(23)"><rect x="-48" y="-46" width="96" height="100" rx="19" fill="#402453" stroke="#b67af1" stroke-width="3"/><rect x="-48" y="-51" width="96" height="92" rx="17" fill="url(#die)"/><g fill="#3d204d"><circle cx="-24" cy="-27" r="7.5"/><circle cx="24" cy="-27" r="7.5"/><circle cy="-5" r="7.5"/><circle cx="-24" cy="17" r="7.5"/><circle cx="24" cy="17" r="7.5"/></g></g>
+<path d="M392 145 324 226h36l-20 49 65-82h-34z" fill="#ffda80" opacity=".9" stroke="#452153" stroke-width="6" stroke-linejoin="round"/>
+<g font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" text-anchor="middle" paint-order="stroke">
+<text x="349" y="164" font-size="115" textLength="354" lengthAdjust="spacingAndGlyphs" fill="#fff7ef" stroke="#170e25" stroke-width="13">ZONK</text>
+<text x="350" y="218" font-size="40" letter-spacing="3" fill="#fff7ef" stroke="#21112f" stroke-width="8">OR</text>
+<text x="375" y="332" font-size="130" textLength="301" lengthAdjust="spacingAndGlyphs" fill="url(#gold)" stroke="#1f1025" stroke-width="15">ZAP</text>
+</g>
+<g fill="#f5b576"><path d="m94 113 4 13 13 4-13 4-4 13-4-13-13-4 13-4zm530 143 4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/><circle cx="166" cy="68" r="4"/><circle cx="556" cy="342" r="4"/><circle cx="644" cy="202" r="3"/></g>
+</svg>
