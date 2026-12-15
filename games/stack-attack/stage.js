@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {Catalog,RADIUS} from './catalog.js';
+import {Catalog,RADIUS} from './catalog.js?v=survivor-1';
 
 const pitch=new T.Quaternion(), up=new T.Vector3(0,1,0);
 const mat=(color,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -181,6 +181,7 @@ export class Stage{
   const f=Math.max(.4,(this.top||.5)*.42);
   this.focusY+= (f-this.focusY)*Math.min(1,dt*3.8);
   const distance=Math.max(13.8,13.8+(this.top||0)*.64)/Math.min(1,this.camera.aspect*.98);
+  if(distance*2>this.camera.far){this.camera.far=Math.ceil(distance*3/20)*20;this.camera.updateProjectionMatrix();}
   this.camera.position.set(0,this.focusY+distance*.67,distance*.74);
   this.camera.lookAt(0,this.focusY,0);
   this.renderer.render(this.scene,this.camera);this.frame=requestAnimationFrame(this.render);
@@ -188,4 +189,3 @@ export class Stage{
 }
 function boxLine(w,h,d,color){return block(w,h,d,new T.MeshBasicMaterial({color}));}
 function disposeGroup(g){const materials=new Set();g.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material)});for(const m of materials)m.dispose();}
-

@@ -1,6 +1,9 @@
 export const RADIUS=3.65;
-export const POINTS = Object.freeze({easy:1,medium:2,hard:3});
-export const MODES = Object.keys(POINTS);
+export const SPINNER_TIERS = Object.freeze([
+ {tier:'easy',from:0,to:.50,color:'#65f2d3'},
+ {tier:'medium',from:.50,to:.80,color:'#ffd079'},
+ {tier:'hard',from:.80,to:1,color:'#ff8b96'},
+].map(Object.freeze));
 export const PALETTE=['#74ead9','#ffc46a','#af9bff','#ff8079','#ace677','#7cb9ff','#ffdca2','#ffa1db'];
 const box=(x,y,z,offset=[0,0,0],paint='base')=>({shape:'box',size:[x,y,z],offset,paint});
 const ball=(r,offset=[0,0,0],paint='base')=>({shape:'sphere',size:[r],offset,paint});
@@ -22,4 +25,3 @@ export const Catalog={
 export function available(tier){return Object.keys(Catalog).filter(key=>Catalog[key].tier===tier);}
 export function clamp(n,min,max){return Math.max(min,Math.min(n,max));}
 export function aimInside(x,z){const r=Math.hypot(x,z),limit=RADIUS-.12;return r>limit?[x*limit/r,z*limit/r]:[x,z];}
-

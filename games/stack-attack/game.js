@@ -1,11 +1,11 @@
-import { apiRoot, OnlineFeed } from './transport.js';
-import { Catalog, RADIUS, POINTS, aimInside } from './catalog.js';
+import { apiRoot, OnlineFeed } from './transport.js?v=survivor-1';
+import { Catalog, RADIUS, aimInside } from './catalog.js?v=survivor-1';
+import { buildWheel, spinAngleAt, tierLabel } from './spinner.js?v=survivor-1';
 const $=id=>document.getElementById(id);
 const show=(id,on)=>{$(id).hidden=!on;};
 let stage,stream,session,state,renderKey='',resultKey='',alertKey='',serverOffset=0,clockLoop=0,localPose=[0,0,0],poseTurn=-1,aimFrame=0,sending=false,lastAim=0,audio,errorTimer;
 const codeParam=new URL(location.href).searchParams.get('join')?.toUpperCase();
 const storage='stack-attack.session';
-const choiceButtons=Array.from(document.querySelectorAll('[data-tier]'));
 const plane=$('pad');
 const showForm=key=>{
  show('menu',key==='menu');show('join-form',key==='join');show('local-form',key==='local');
@@ -16,8 +16,10 @@ const namesById=id=>state?.players.find(p=>p.id===id)?.name??'';
 const flex=(id,fn)=>$(id).addEventListener('click',fn);
 
 async function request(path,body,secret){
+ const started=Date.now();
  const r=await fetch(apiRoot+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(secret?{Authorization:'Bearer '+secret}:{})},body:body===undefined?undefined:JSON.stringify(body)});
  const data=await r.json();
+ if(Number.isFinite(data.state?.serverNow))data.state.clockOffset=data.state.serverNow-(started+Date.now())/2;
  if(!r.ok)throw Error(data.error||'Could not connect');
  return data;
 }
@@ -47,9 +49,9 @@ async function enter(info,local=false){
  $('match').className='match '+(session.role==='host'?'host':'controller');
  $('leave').textContent=session.role==='host'?'Close lobby':'Leave';
  if(session.role==='host'){
-  const {Stage}=await import('./stage.js');
+  const {Stage}=await import('./stage.js?v=survivor-1');
   try{stage=new Stage($('arena'));}catch{fail('The shared screen needs a browser with WebGL.');}
-  $('qr').src=apiRoot+'/'+session.code+'/qr?brand=1';
+  $('qr').src=apiRoot+'/'+session.code+'/qr';
   $('lobby-code').textContent=session.code;
  }
  remember();state=info.state;setState(state);
@@ -59,7 +61,7 @@ async function enter(info,local=false){
  stream.onerror=()=>{if(session)fail('Trying to reconnect…');};
 }
 function goHome(message){
- stream?.close();stage?.close();stage=null;stream=null;session=null;state=null;renderKey='';resultKey='';alertKey='';poseTurn=-1;syncClock();
+ stream?.close();stage?.close();stage=null;stream=null;session=null;state=null;renderKey='';resultKey='';alertKey='';poseTurn=-1;syncClock();syncSpinner();
  try{sessionStorage.removeItem(storage);}catch{}
  show('match',false);show('welcome',true);showForm(codeParam?'join':'menu');
  if(message)fail(message);
@@ -70,16 +72,17 @@ function myTurn(s){
 function setState(s){
  if(!s||!session)return;
  state=s;
- if(Number.isFinite(s.serverNow))serverOffset=s.serverNow-Date.now();
- syncClock();
+ if(Number.isFinite(s.clockOffset))serverOffset=s.clockOffset;
+ else if(Number.isFinite(s.serverNow))serverOffset=s.serverNow-Date.now();
+ syncClock();syncSpinner();
  if(s.turnId!==poseTurn){poseTurn=s.turnId;localPose=[0,0,0];$('rotation').value='0';updateCross();}
  stage?.update(s);
  if(s.phase==='aim'&&myTurn(s))stage?.aim(localPose,s.spawnY);
  const k=s.turnId+':'+s.phase+':'+JSON.stringify(s.players)+':'+s.last?.spill;
  if(k===renderKey)return;renderKey=k;
  const host=session.role==='host',me=myTurn(s),ready=s.phase==='lobby',p=namesById(s.active);
- $('round').textContent=ready?session.code:'Round '+s.round+' / '+s.rounds;
- const roster=$('scoreboard');
+ $('room-code').textContent=ready?session.code:'';
+ const roster=$('roster');
  roster.replaceChildren();
  for(const player of s.players){
   const line=document.createElement('div');
@@ -87,16 +90,16 @@ function setState(s){
   const title=document.createElement('span'),dot=document.createElement('i'),count=document.createElement('b');
   dot.style.setProperty('--player-color',player.color);
   title.append(dot,document.createTextNode(player.name));
-  count.textContent=player.out?'Out':String(player.score);
-  line.append(title,count);roster.append(line);
+  count.textContent='Out';
+  line.append(title);if(player.out)line.append(count);roster.append(line);
  }
  show('lobby',ready&&host);
  show('join-ticket',ready&&host&&!session.local);
  $('start').disabled=s.players.length<2;
- const picks=s.phase==='pick'&&me,aiming=s.phase==='aim'&&me;
- const skip=host&&['alert','pick','aim'].includes(s.phase)&&!session.local;
- show('controls',picks||aiming||skip);
- show('choices',picks);show('aim',aiming);show('skip',skip);
+ const aiming=s.phase==='aim'&&me;
+ const skip=host&&['alert','spin','aim'].includes(s.phase)&&!session.local;
+ show('controls',aiming||skip);
+ show('aim',aiming);show('skip',skip);
  $('drop').disabled=false;
  const title=$('turn-title'),sub=$('turn-subtitle'),display=$('turn-display');display.className='turn-display';
  if(ready){
@@ -110,25 +113,24 @@ function setState(s){
    if(audio)tone('alert');
    if(!host)try{navigator.vibrate?.([200,90,100]);}catch{}
   }
- }else if(s.phase==='pick'){
-  title.textContent=me&&!host?'Your turn':p+'’s turn';
-  sub.textContent=me?'Choose a difficulty. Defaults to Easy.':p+' is choosing a difficulty.';
+ }else if(s.phase==='spin'){
+  title.textContent=me&&!host?'Your turn':p+'\u2019s turn';
+  sub.textContent='';
  }else if(s.phase==='aim'||s.phase==='dropping'){
   title.textContent=Catalog[s.pick.key].name;
   sub.textContent=s.phase==='dropping'?'Hands off…':me?'Aim and rotate. Drops automatically at zero.':p+' is lining up the drop.';
  }else if(s.phase==='result'){
   const last=s.last||{};const who=namesById(last.player);
-  title.textContent=last.timeout?'Time’s up':last.skip?'Skipped':last.spill?'Out of bounds!':'+'+last.points+(last.points===1?' point':' points');
-  sub.textContent=last.timeout?who+(last.timeout==='pick'?' didn’t choose.':' didn’t drop.') : last.skip?who+'’s turn was skipped.':last.spill?who+' is out.':who+' kept it in the circle.';
+  title.textContent=last.skip?'Skipped':last.spill?'Out of bounds!':'Safe';
+  sub.textContent=last.skip?who+'\u2019s turn was skipped.':last.spill?who+' is out.':'';
   if(resultKey!==String(s.turnId)){
    resultKey=String(s.turnId);display.classList.add('result-pop',last.spill?'spill':'placed');
    if(!last.skip){stage?.burst(last.spill);if(audio)tone(last.spill?'spill':'placed');}
   }
  }else if(s.phase==='finished'){
   const words=s.winners.map(namesById);
-  title.textContent=words.length===0?'Tower wins':words.length===1?words[0]+' wins':words.join(' & ')+' tie';
-  const score=s.players.find(p=>p.id===s.winners[0])?.score??0;
-  sub.textContent=words.length?score+(score===1?' point':' points'):'Nobody stayed in the circle.';
+  title.textContent=words.length?words[0]+' wins':'Tower wins';
+  sub.textContent='';
  }
 }
 async function action(type,props={}){
@@ -136,8 +138,37 @@ async function action(type,props={}){
  try{const result=await request('/'+session.code+'/action',{type,turnId:state?.turnId,...props},session.token);stream?.accept(result);return result;}
  catch(e){if(type!=='aim')fail(e.message);if(type==='drop')$('drop').disabled=false;}
 }
+let spinFrame=0;
+const reduceSpin=matchMedia('(prefers-reduced-motion: reduce)');
+const wheel=$('spinner-wheel'), spinResult=$('spinner-result');
+buildWheel(wheel);
+function syncSpinner(){
+ if(spinFrame)cancelAnimationFrame(spinFrame);
+ spinFrame=0;
+ const spin=state?.spin;
+ const eligible=spin&&spin.turnId===state.turnId&&(session?.role==='host'||myTurn(state))&&['alert','spin','aim'].includes(state.phase);
+ if(!eligible){show('spinner',false);return;}
+ function paint(){
+  spinFrame=0;
+  const now=Date.now()+serverOffset;
+  if(now>spin.ends+700&&state.phase==='aim'){show('spinner',false);return;}
+  show('spinner',now>=spin.starts);
+  if(now>=spin.starts){
+   const done=now>=spin.ends;
+   const label=done?tierLabel(spin.tier):'';
+   if(spinResult.textContent!==label)spinResult.textContent=label;
+   const angle=reduceSpin.matches?(done?spin.rotation:0):spinAngleAt(spin,now);
+   wheel.style.transform='rotate('+angle+'deg)';
+   $('spinner').dataset.turn=String(spin.turnId);
+   $('spinner').dataset.stop=String(spin.rotation);
+   $('spinner').dataset.tier=done?spin.tier:'';
+  }
+  spinFrame=requestAnimationFrame(paint);
+ }
+ paint();
+}
 function syncClock(){
- const timed=Boolean(session&&state?.deadline&&['alert','pick','aim'].includes(state.phase));
+ const timed=Boolean(session&&state?.deadline&&['alert','aim'].includes(state.phase));
  if($('clock').hidden===timed)show('clock',timed);
  if(timed&&!clockLoop){showClock();clockLoop=setInterval(showClock,80);}
  else if(!timed&&clockLoop){clearInterval(clockLoop);clockLoop=0;}
@@ -181,7 +212,6 @@ plane.addEventListener('keydown',e=>{
  desiredPosition(localPose[0]+directions[e.key][0],localPose[1]+directions[e.key][1]);
 });
 $('rotation').addEventListener('input',e=>{localPose[2]=Number(e.target.value)*Math.PI/180;updateCross();queueAim();});
-for(const b of choiceButtons)b.addEventListener('click',()=>{tone('tick');action('choose',{tier:b.dataset.tier});});
 flex('drop',()=>{clearTimeout(aimFrame);aimFrame=0;$('drop').disabled=true;tone('drop');action('drop',{x:localPose[0],z:localPose[1],yaw:localPose[2]});});
 flex('skip',()=>action('skip'));
 flex('make',async()=>{tone('tick');try{await enter(await request('',{}));}catch(e){fail(e.message)}});
@@ -198,7 +228,7 @@ $('join-form').addEventListener('submit',async e=>{
  if(!/^[A-Z]{4}$/.test(code)){fail('Enter a four-letter code.');return;}
  tone('tick');try{await enter(await request('/'+code+'/join',{name:form.get('name')}));}catch(e){fail(e.message)}
 });
-$('start-form').addEventListener('submit',e=>{e.preventDefault();tone('tick');action('start',{rounds:Number(new FormData(e.target).get('rounds'))});});
+$('start-form').addEventListener('submit',e=>{e.preventDefault();tone('tick');action('start');});
 flex('copy-link',async()=>{
  try{await navigator.clipboard.writeText(session.join);$('copy-link').textContent='Copied';}
  catch{prompt('Copy the join link:',session.join);}
