@@ -236,20 +236,70 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 .game-card--redirection .game-release { color: #acebff; }
 .game-experimental { color: #ff6666; margin-inline-end: 0.5rem; }
 
-.game-card--zonk { overflow: hidden; }
-.game-card--zonk .game-logo { position: absolute; inset: 0; object-fit: cover; }
-.game-card--zonk .game-release { background: #171021; border-radius: .35rem; padding: .2rem .45rem; }
 
 .game-release:has(.game-experimental) { left: 20px; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .game-experimental { margin-inline-end: 0; }
-.game-card--zonk .game-release:has(.game-experimental) { background: none; padding: 0; }
-.game-card--zonk .game-release > span { background: #171021; border-radius: .2rem; box-shadow: 0 0 0 .24rem #171021; }
 
-/* A compact confirmation before downloading or joining a browser game. */
+/* The clicked card becomes the backdrop; the panel stays readable above it. */
 .game-choices.launch-menu {
-    width: min(480px, calc(100% - 24px));
-    padding: clamp(20px, 4vw, 32px);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+    background: transparent;
+    box-shadow: none;
+    isolation: isolate;
 }
+.game-choices.launch-menu[open] { display: grid; place-items: center; }
+.game-choices.launch-menu::backdrop { background: transparent; backdrop-filter: none; }
+.launch-art, .launch-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.launch-art {
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: #231817;
+    opacity: 0.48;
+}
+.launch-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.launch-shade {
+    background: radial-gradient(ellipse at center, rgba(11, 9, 13, .46), rgba(11, 9, 13, .65) 60%, rgba(5, 4, 7, .86));
+}
+.launch-panel {
+    position: relative;
+    width: min(480px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: clamp(20px, 4vw, 32px);
+    border: 1px solid rgba(255, 206, 69, .33);
+    border-radius: 12px;
+    background: radial-gradient(ellipse at top left, #321c19, transparent 85%), #141215;
+    box-shadow: 0 24px 95px rgba(0, 0, 0, .62);
+}
+.launch-back {
+    flex: none;
+    min-height: 44px;
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--text);
+    background: #ffffff08;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+.launch-back:hover { border-color: var(--yellow); }
 .launch-menu .choices-header { gap: 12px; align-items: flex-start; }
 .launch-menu .choices-header h2 { font-size: clamp(1.45rem, 5vw, 2rem); overflow-wrap: anywhere; }
 .launch-facts { margin: 20px 0; }

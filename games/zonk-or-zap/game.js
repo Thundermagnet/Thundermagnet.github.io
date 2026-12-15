@@ -9,7 +9,7 @@ let session=null,state=null,visual=null,pick=new Set(),shownDice='',knownEvent=0
 let sequence=[],playing=false,rollTimer=0,previousRev=-1,requestGen=0;
 const html=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
 const button=(id,text,primary=false)=>'<button id="'+id+'"'+(primary?' class="primary"':'')+'>'+text+'</button>';
-const cover='<img class="cover" src="./original-box-cover.jpg" alt="Zonk or Zap">';
+const cover='<img class="cover" src="./cover.svg" alt="Zonk or Zap">';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function alert(text){msg.textContent=text;clearTimeout(toast);if(text)toast=setTimeout(()=>msg.textContent='',4500)}
 async function api(path='',body=undefined,key=session?.key){
