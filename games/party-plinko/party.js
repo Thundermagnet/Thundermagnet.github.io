@@ -24,8 +24,8 @@ async function call(op,extra={}){
  const r=await fetch('https://us-central1-thundermagnet-backend.cloudfunctions.net/partyPlinko',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,code:session?.code,token:session?.token,...extra}),cache:'no-store',signal:AbortSignal.timeout(10000)});
  const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||'Could not reach the lobby.'),{status:r.status});return data;
 }
-const presetNames=['Smiley','Serious portrait','Surprised face','Access denied','Rotisserie chicken','Rubber chicken','Shark'];
-const presetURL=id=>Number.isInteger(id)&&id>=1&&id<=presetNames.length?'./avatars/ball-'+id+'.jpg':null;
+const presetNames=['Smiley','Serious portrait','Surprised face','Access denied','Rotisserie chicken','Rubber chicken','Shark','Startled Possum','Grumpy Fish','Laser Lightshow'];
+const presetURL=id=>Number.isInteger(id)&&id>=1&&id<=presetNames.length?'./avatars/ball-'+id+(id===8||id===9?'.svg':'.jpg'):null;
 let imageChoiceMode='',joinMode='',selectedAvatar=0,joinLookup=0,lookupTimer,joining=false;
 function clearJoinImage(){
  photoJob++;imageData='';selectedAvatar=0;
