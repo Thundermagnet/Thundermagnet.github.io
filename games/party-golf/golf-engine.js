@@ -5,10 +5,10 @@ const W=660,H=900,U=60,R=9,DT=1/120,MAX=880, clamp=(x,a,b)=>Math.max(a,Math.min(
 const rand=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
 const center=(x,y)=>[(x+.5)*U,(y+.5)*U];
 const key=(x,y)=>x+','+y;
-function generate(seed,index=0,version=2){
+function generate(seed,index=0){
  const r=rand((seed+Math.imul(index+1,2654435761))|0),pick=a=>a[Math.floor(r()*a.length)];
  const lanes=pick([[3,7,4],[7,3,6],[3,6,7],[7,4,3],[4,7,3],[6,3,7]]);
- const [a,b,c]=lanes, j=pick(version<2?[8,9,10]:[9,10,11]), k=pick(version<2?[3,4,5]:[3,4]);
+ const [a,b,c]=lanes, j=pick([8,9,10]), k=pick([3,4,5]);
  const bend=index===0&&r()<.52;
  const path=bend?[[a,13],[a,j],[b,j],[b,1]]:[[a,13],[a,j],[b,j],[b,k],[c,k],[c,1]];
  const tiles=new Set();
@@ -25,40 +25,11 @@ function generate(seed,index=0,version=2){
  }
  const obstacles=[], side=r()<.5?-1:1;
  const [bx,by]=center(a,12);obstacles.push({type:'bumper',x:bx+side*54,y:by,r:21+Math.floor(r()*5)});
- const ramps=[];
- if(version<2){
-  if(index>0||r()<.62){const [x,y]=center(b,j-2);obstacles.push({type:'slide',x:x-side*54,y:y+20,w:39,h:83,dx:side*.23,dy:-1});}
- }else{
-  // The terrain fills the straight corridor from rail to rail, with no prop collider.
-  const [x,y]=center(b,bend?j-4:(j+k)/2);
-  ramps.push({x:x-1.5*U,y:y-.5*U,w:3*U,h:U,down:r()<.5?-1:1});
- }
- if(index>0){const [x,y]=center(b,j-(version<2?1.35:1.0));obstacles.push({type:'wheel',x:x+side*54,y,r:29,phase:r()*6.283,omega:(r()<.5?-1:1)*(1.4+r()*.7)});}
+ if(index>0||r()<.62){const [x,y]=center(b,j-2);obstacles.push({type:'slide',x:x-side*54,y:y+20,w:39,h:83,dx:side*.23,dy:-1});}
+ if(index>0){const [x,y]=center(b,j-1.35);obstacles.push({type:'wheel',x:x+side*54,y,r:29,phase:r()*6.283,omega:(r()<.5?-1:1)*(1.4+r()*.7)});}
  if(index>2&&!bend){const [x,y]=center(c,2);obstacles.push({type:'bumper',x:x-side*53,y,r:19});}
  const tee=center(...path[0]),cup=center(...path.at(-1)), guides=path.map(p=>center(...p));
- return {seed,index,tee,cup,guides,cells,edges,obstacles,ramps,tone:Math.floor(r()*4)};
-}
-function rampAt(hole,x,y){
- return (hole.ramps||[]).find(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h);
-}
-function boundaries(hole){
- const vertices=new Map();
- for(const [ax,ay,bx,by,nx,ny] of hole.edges){
-  const flip=nx>0||ny<0,a=flip?[bx,by]:[ax,ay],b=flip?[ax,ay]:[bx,by];
-  vertices.set(key(...a),{a,b});
- }
- const loops=[];
- while(vertices.size){
-  const begin=vertices.values().next().value, chain=[begin.a];let edge=begin;
-  do{vertices.delete(key(...edge.a));chain.push(edge.b);edge=vertices.get(key(...edge.b));}while(edge);
-  chain.pop();
-  const turns=chain.filter((p,i)=>{
-   const a=chain[(i+chain.length-1)%chain.length],b=chain[(i+1)%chain.length];
-   return (p[0]-a[0])*(b[1]-p[1])!==(p[1]-a[1])*(b[0]-p[0]);
-  });
-  if(turns.length>=3)loops.push(turns);
- }
- return loops;
+ return {seed,index,tee,cup,guides,cells,edges,obstacles,tone:Math.floor(r()*4)};
 }
 function findAngle(o,t){return o.phase+o.omega*t;}
 function simulate(hole,start,dx,dy,phase=0){
@@ -94,11 +65,9 @@ function simulate(hole,start,dx,dy,phase=0){
     circle(o.x+ux*p,o.y+uy*p,R+5,'wheel',135);circle(o.x,o.y,R+8,'wheel',100);
    }
   }
-  const slope=rampAt(hole,x,y);
-  if(slope)vy+=slope.down*182*DT;
   const speed=Math.hypot(vx,vy);
   if(Math.hypot(x-hole.cup[0],y-hole.cup[1])<=15&&speed<350){x=hole.cup[0];y=hole.cup[1];sunk=true;hit='cup';break;}
-  if(speed<12&&!slope)break;
+  if(speed<12)break;
   const settle=Math.min(.995,Math.max(0,(speed-118*DT)/speed),MAX/speed);
   vx*=settle;vy*=settle;
   if(i%6===0||hit){path.push([Math.round(x*10)/10,Math.round(y*10)/10,i,hit||null]);hit='';}
@@ -106,5 +75,5 @@ function simulate(hole,start,dx,dy,phase=0){
  const end=[Math.round(x*10)/10,Math.round(y*10)/10];path.push([...end,Math.min(i,960),hit||null]);
  return {end,sunk,path,ms:Math.round(Math.min(i,960)*1000*DT)};
 }
-return {W,H,U,R,DT,MAX,generate,simulate,findAngle,clamp,boundaries,rampAt};
+return {W,H,U,R,DT,MAX,generate,simulate,findAngle,clamp};
 });
