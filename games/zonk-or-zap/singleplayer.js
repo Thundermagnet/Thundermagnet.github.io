@@ -1,6 +1,6 @@
 import {pile,sound,soloTones} from './feedback.js';
-import {makeSolo} from './solo.js';
-import {score} from './original-rules.js';
+import {makeSolo} from './solo.js?v=table-pace-20261215';
+import {score} from './original-rules.js?v=table-pace-20261215';
 const $=s=>document.querySelector(s), table=$('#solo-scores'), live=$('#message'), phase=$('#phase');
 const format=new Intl.NumberFormat(), pretty=n=>format.format(n);
 const seats=new Map(), dice=[], picked=new Set();
@@ -15,11 +15,11 @@ function btn(label,fn,props={}){
 function makeSeat(id,name){
  const el=document.createElement('section');
  el.className='table-seat';el.dataset.id=id;
- el.innerHTML='<div class="seat-plaque"><strong></strong></div><div class="seat-score" hidden></div><div class="seat-pile"></div><div class="table-zonk" role="status" hidden></div><div class="seat-actions"></div><span class="rival-dice" aria-hidden="true"></span>';
+ el.innerHTML='<div class="seat-plaque"><strong></strong></div><div class="seat-score" hidden></div><div class="seat-pile"></div><div class="seat-actions"></div><span class="fallback-held" aria-hidden="true"></span><span class="rival-dice" aria-hidden="true"></span>';
  el.querySelector('strong').textContent=name;
- el.querySelector('.table-zonk').textContent=id==='you'?'ZONK!':name+' ZONKED!';
+ const caption=document.createElement('div');caption.className='dice-caption table-zonk';caption.setAttribute('role','status');caption.hidden=true;el.append(caption);
  table.append(el);
- seats.set(id,{el,actions:el.querySelector('.seat-actions'),zAt:0,values:[],controls:''});
+ seats.set(id,{el,actions:el.querySelector('.seat-actions'),zAt:0,values:[],controls:'',caption,banked:0,held:[],hot:false});
 }
 for(const [i,id] of ['you','cpu1','cpu2'].entries())makeSeat(id,i?'CPU '+i:'You');
 for(let i=0;i<6;i++){
@@ -41,6 +41,14 @@ function placeSeat(id,p){
  s.el.style.setProperty('--zonk-shift',(Math.max(room,Math.min(table.clientWidth-room,x))-x)+'px');
  s.el.style.top=Math.max(55,Math.min(table.clientHeight-(id==='you'?99:60),p.y))+'px';
 }
+function placeCaption(id,pos){
+ const s=seats.get(id);if(!s)return;
+ const rect=table.getBoundingClientRect();
+ const origin=s.el.getBoundingClientRect();
+ const x=Math.max(75,Math.min(table.clientWidth-75,pos.x));
+ s.caption.style.setProperty('--caption-x',(x-(origin.left-rect.left+origin.width*.5))+'px');
+ s.caption.style.setProperty('--caption-y',(pos.y-(origin.top-rect.top))+'px');
+}
 function placeDie(i,p,diameter){
  const b=dice[i];b.style.left=p.x+'px';b.style.top=p.y+'px';
  b.style.setProperty('--die-hit',diameter+'px');
@@ -55,8 +63,8 @@ function layoutFallback(){
  }
 }
 new ResizeObserver(layoutFallback).observe(table);
-import('./solo-tabletop.js').then(({tabletop})=>{
- rig=tabletop(table,{seat:placeSeat,die:placeDie});
+import('./solo-tabletop.js?v=table-pace-20261215').then(({tabletop})=>{
+ rig=tabletop(table,{seat:placeSeat,die:placeDie,caption:placeCaption});
  if(!rig)return;
  table.classList.add('is-3d');
  for(const [id,s] of seats)if(s.values.length)rig.toss(id,s.values);
@@ -97,7 +105,7 @@ function render(){
  const me=state.me,human=state.players[0],winner=state.players.find(p=>p.id===state.winner),now=performance.now();
  if(round!==state.round){
   round=state.round;showAt=0;firstRoll=false;rig?.clear();
-  for(const s of seats.values()){s.values=[];s.zAt=0;}
+  for(const s of seats.values()){s.values=[];s.zAt=0;s.banked=0;s.held=[];s.hot=false;}
  }
  const events=state.events.filter(e=>e.id>seen);
  const key=JSON.stringify([round,me.status,me.dice,human.pending,me.remaining]);
@@ -107,8 +115,13 @@ function render(){
   if(e.kind!=='zonk')sound(e.kind);
   if(e.kind==='zap'||e.kind==='extra'){flight(e.from,e.to);if(e.kind==='zap'){const banner=$('#zap-banner');banner.textContent=e.to==='you'?'YOU GOT ZAPPED!':state.players.find(p=>p.id===e.to).name+' GOT ZAPPED!';banner.hidden=false;zapEnd=now+2900;clearTimeout(zapTimer);zapTimer=setTimeout(()=>{banner.hidden=true},2900);if(e.to==='you')live.textContent='You were zapped. Roll again.';}}
   if(e.kind==='zonk'){const s=seats.get(e.player);setTimeout(()=>sound('zonk'),Math.max(0,(s?.zAt||0)-performance.now()));}
+  if(e.kind==='keep'){
+   const seat=seats.get(e.player);rig?.keep(e.player,e.indices,e.hot);
+   seat.held.push(...e.dice);seat.hot=e.hot;continue;
+  }
+  if(e.kind==='stop'){seats.get(e.player).banked=e.pending;continue;}
   if(e.kind!=='roll')continue;
-  const s=seats.get(e.player);s.values=e.dice;
+  const s=seats.get(e.player);s.values=e.dice;s.banked=0;if(s.hot){s.held=[];s.hot=false;}
   const ms=rig?.toss(e.player,e.dice)||0;
   s.zAt=performance.now()+ms;
   delayed=Math.max(delayed,ms);
@@ -119,7 +132,7 @@ function render(){
  $('.center-token').hidden=!state.extraAvailable;
  rig?.chips(state.players,state.extraAvailable);
  const signature=JSON.stringify(state.players.map(p=>[p.id,p.name,p.total,p.pending,p.status]));
- if(scoreSignature!==signature){scoreSignature=signature;$('#top-scores').innerHTML=state.players.map(p=>'<div class="score-seat" style="--player-tint:'+soloTones[p.id]+'"><strong>'+p.name+'</strong><output class="total">'+pretty(p.total)+'</output><span>'+(p.status==='zonked'?'ZONK':'+'+pretty(p.pending))+'</span></div>').join('');}
+ if(scoreSignature!==signature){scoreSignature=signature;$('#top-scores').innerHTML=state.players.map(p=>'<div class="score-seat" style="--player-tint:'+soloTones[p.id]+'"><strong>'+p.name+'</strong><output class="total">'+pretty(p.total)+'</output></div>').join('');}
  const select=canSelect(), rolling=now<showAt;
  const amount=score([...picked].map(i=>me.dice[i]));
  rig?.focus(firstRoll&&((active()&&['ready','select'].includes(me.status))||rolling));
@@ -129,7 +142,13 @@ function render(){
   const s=seats.get(p.id);
   const holdings=s.el.querySelector('.seat-pile'), chipState=p.chips+'-'+p.readyChips; if(holdings.dataset.chips!==chipState){holdings.dataset.chips=chipState;holdings.innerHTML=pile(p.chips,p.readyChips);}
   s.el.querySelector('.seat-score').textContent='Round '+pretty(p.pending)+' · '+p.readyChips+' Zap'+(p.readyChips===1?'':'s');
-  s.el.querySelector('.table-zonk').hidden=p.status!=='zonked'||now<s.zAt;
+  const zonked=p.status==='zonked',banked=p.status==='stopped'?(s.banked||p.pending):0;
+  s.caption.textContent=zonked?'ZONK!':banked?'BANK '+pretty(banked):'';
+  s.caption.classList.toggle('table-zonk',zonked);
+  s.caption.classList.toggle('bank-caption',!!banked);
+  s.caption.hidden=(!zonked&&!banked)||now<s.zAt;
+  if(!rig){const kept=s.el.querySelector('.fallback-held');if(kept&&kept.dataset.count!==String(s.held.length)){kept.dataset.count=String(s.held.length);kept.textContent=s.held.join(' ');}}
+
   s.el.querySelector('.rival-dice').textContent=p.id==='you'?'':s.values.map(n=>glyph[n]).join(' ');
   const target=state.phase==='zap'&&me.targets.includes(p.id);
   let controls=p.id==='you'?(winner?'again':state.phase==='zap'&&me.targets.length&&!me.mustZap?'pass':select?'keep':active()&&me.status==='ready'?'roll'+(me.mayStop?'bank':''):''):target?'zap':'';

@@ -52,3 +52,11 @@ button:disabled{cursor:default;opacity:.56}
 .zap-announcement{position:absolute;z-index:6;top:39%;left:50%;width:100%;transform:translateX(-50%);text-align:center;font-weight:1000;letter-spacing:.025em;font-size:clamp(2.1rem,7.5vw,6.7rem);color:#ffdc7a;text-shadow:0 0 9px #ff7e27,1px 4px #7d2504,0 0 30px #fc4200;pointer-events:none;animation:zap-reveal .32s cubic-bezier(.15,.85,.25,1)}
 @keyframes zap-reveal{from{opacity:.25;transform:translateX(-50%) scale(.82)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media(prefers-reduced-motion:reduce){.zap-announcement{animation:none}}
+
+.dice-caption{position:absolute;z-index:4;transform:translate(-50%,-85%);left:calc(50% + var(--caption-x,0px));top:var(--caption-y,0px);width:max-content;color:#ff5550;font-weight:1000;font-size:clamp(1.55rem,5vw,4.5rem);line-height:1;white-space:nowrap;text-shadow:1px 3px #351411,0 0 .45em #d53c2b89;pointer-events:none}
+.dice-caption.table-zonk{transform:translate(-50%,-85%);left:calc(50% + var(--caption-x,0px));top:var(--caption-y,0px)}
+.dice-caption.bank-caption{color:#ffce75;text-shadow:1px 3px #422316,0 0 .4em #e4ab5d66;font-size:clamp(1.25rem,4vw,3.6rem)}
+.fallback-held{white-space:nowrap;color:#eadabb;background:#262322a6;border-radius:.25rem;font-size:.77rem;display:block}
+.fallback-held:empty,.is-3d .fallback-held{display:none}
+
+.dice-caption.table-zonk{bottom:auto;animation:none;text-align:center}.score-seat{min-width:6rem}@media(max-width:450px){.score-seat{min-width:0}}

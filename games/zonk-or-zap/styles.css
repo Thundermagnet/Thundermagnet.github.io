@@ -53,3 +53,10 @@ header h1{font-size:clamp(1.4rem,4vw,3.4rem);font-weight:950;letter-spacing:-.05
 .zap-pile .spent{filter:brightness(.55)}
 .phone-pile .zap-pile img{width:1.7rem}
 .controller .die:not(.picked){background:var(--die-color,#eee4cb);color:#191320}
+
+.party-dice-caption{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:2;color:#ffcb73;font-weight:1000;font-size:clamp(1.6rem,5vw,5rem);text-shadow:0 3px #38240b,0 0 .3em #a76f3c;pointer-events:none;white-space:nowrap}
+.party-dice-caption.bust{color:#ff5550;text-shadow:0 3px #431a17,0 0 .27em #ef4935}
+.party-hold-overlay{position:absolute;bottom:.45rem;left:.55rem;display:flex;gap:.17rem;pointer-events:none}
+.held-mini{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.25rem;background:var(--die-color,#efe6cc);color:#211b20;font-size:1.34rem;box-shadow:0 .18rem .25rem #10101080;animation:park-die .30s ease-out both}
+@keyframes park-die{from{transform:translate(6vw,-3vh) scale(1.12);opacity:.55}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.held-mini{animation:none}}

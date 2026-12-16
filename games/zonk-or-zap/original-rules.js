@@ -51,12 +51,13 @@ function roll(s,p,die){
  event(s,{kind:'roll',player:p.id,dice:p.dice});
  if(!best(p.dice).length){p.pending=0;p.status='zonked';p.forced=0;event(s,{kind:'zonk',player:p.id});}
 }
-function keep(p,ids){
+function keep(s,p,ids){
  if(!Array.isArray(ids)||ids.length>6||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=p.dice.length))fail(400,'Select dice from this roll.');
  const faces=ids.map(i=>p.dice[i]);const value=score(faces);
  if(!value)fail(400,'Keep a scoring combination.');
  if(p.kept.length+faces.length===6)p.kept=[];else p.kept.push(...faces);
  p.pending+=value;p.remaining-=ids.length;if(!p.remaining)p.remaining=6;
+ event(s,{kind:'keep',player:p.id,indices:ids,dice:faces,hot:p.kept.length===0});
  p.dice=[];p.status='ready';
 }
 function bank(s,now){
@@ -122,8 +123,8 @@ function timeout(s,now,die){
   if(!p.pending&&p.status==='ready'&&s.phase==='roll'){p.status='zonked';event(s,{kind:'zonk',player:p.id});continue}
   let i=0;
   for(;active(p)&&i<96;i++){
-   if(p.status==='select') keep(p,best(p.dice));
-   else if(mayStop(s,p)){p.status='stopped';p.decisionAt=p.total+p.pending+1;}
+   if(p.status==='select') keep(s,p,best(p.dice));
+   else if(mayStop(s,p)){p.status='stopped';p.decisionAt=p.total+p.pending+1;event(s,{kind:'stop',player:p.id,pending:p.pending});}
    else {if(p.forced)p.forced--;roll(s,p,die)}
   }
   if(active(p)){p.pending=0;p.forced=0;p.status='zonked';event(s,{kind:'zonk',player:p.id})}
@@ -154,8 +155,8 @@ export function play(s,id,action,now=Date.now(),die=()=>randomInt(1,7)){
   p.intent=action.target;
  }else if((s.phase==='roll'||s.phase==='forced')&&active(p)){
   if(action.type==='roll'&&p.status==='ready'){if(p.forced)p.forced--;roll(s,p,die)}
-  else if(action.type==='keep'&&p.status==='select')keep(p,action.indices);
-  else if(action.type==='stop'&&p.status==='ready'&&mayStop(s,p)){p.status='stopped';p.decisionAt=p.total+p.pending+1}
+  else if(action.type==='keep'&&p.status==='select')keep(s,p,action.indices);
+  else if(action.type==='stop'&&p.status==='ready'&&mayStop(s,p)){p.status='stopped';p.decisionAt=p.total+p.pending+1;event(s,{kind:'stop',player:p.id,pending:p.pending})}
   else fail(409,'That action is not available.');
  }else fail(409,'Wait for the next phase.');
  settle(s,now,die);s.rev++;

@@ -1,4 +1,6 @@
-import {fresh,join,play,advance,view} from './original-rules.js';
+import {fresh,join,play,advance,view} from './original-rules.js?v=table-pace-20261215';
+
+export const cpuZapTarget=(ranked,mustZap)=>ranked.length&&(mustZap||ranked[0].pending>=1200)?ranked[0].id:'pass';
 
 export function makeSolo(opponents=2, now=Date.now(), die){
  const match=fresh(now);
@@ -6,6 +8,7 @@ export function makeSolo(opponents=2, now=Date.now(), die){
  for(let i=1;i<=opponents;i++){join(match,'cpu'+i,'CPU '+i);match.players.at(-1).cpu=true;}
  play(match,'host',{type:'start'},now,die);
  const pace=new Map();
+ let resultAt=0;
  function chooseCpu(id){
   const snapshot=view(match,id),me=snapshot.me;
   if(['roll','forced'].includes(snapshot.phase)){
@@ -20,8 +23,7 @@ export function makeSolo(opponents=2, now=Date.now(), die){
   }
   if(snapshot.phase==='zap'&&me.targets.length){
    const ranked=snapshot.players.filter(p=>me.targets.includes(p.id)).sort((a,b)=>b.total+b.pending-a.total-a.pending);
-   const t=ranked[0];
-   return {type:'zap',target:me.mustZap||t.pending>=500?t.id:'pass'};
+   return {type:'zap',target:cpuZapTarget(ranked,me.mustZap)};
   }
   return null;
  }
@@ -30,12 +32,13 @@ export function makeSolo(opponents=2, now=Date.now(), die){
   action(command,time=Date.now()){const seq=match.seq;play(match,'you',command,time,die);for(const e of match.events)if(e.id>seq&&e.kind==='roll'&&e.player!=='you')pace.set(e.player,time+1875)},
   step(time=Date.now()){
    if(match.phase==='result'){
-    if(time>=match.deadline){advance(match,time,die);return true}
+    if(resultAt===0)resultAt=time+1700;
+    if(time>=resultAt){advance(match,match.deadline,die);resultAt=0;return true}
     return false;
    }
    let changed=false;
    for(const [i,p] of match.players.filter(p=>p.id!=='you').entries()){
-    if(time<(pace.get(p.id)??(now+330+i*220)))continue;
+    if(match.phase!=='zap'&&time<(pace.get(p.id)??(now+330+i*220)))continue;
     const a=chooseCpu(p.id);
     if(a){
      const seq=match.seq;

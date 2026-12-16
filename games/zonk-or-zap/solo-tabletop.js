@@ -91,7 +91,7 @@ export function tabletop(el,overlays){
  const geo=new T.BoxGeometry(.68,.68,.68);
  const disk=new T.CircleGeometry(.46,24), shade=new T.MeshBasicMaterial({color:0x071713,transparent:true,opacity:.36,depthWrite:false});
  const aura=new T.RingGeometry(.40,.47,28), glow=new T.MeshBasicMaterial({color:0xffca71,transparent:true,opacity:.92,depthWrite:false,side:T.DoubleSide});
- const seats=new Map(Object.entries(SEATS).map(([id])=>[id,{mats:faces(tones[id]),track:null,selected:new Set(),objects:Array.from({length:6},()=>{
+ const seats=new Map(Object.entries(SEATS).map(([id])=>[id,{mats:faces(tones[id]),track:null,selected:new Set(),held:[],spent:new Set(),clearOnRoll:false,objects:Array.from({length:6},()=>{
   const m=new T.Mesh(geo),s=new T.Mesh(disk,shade),g=new T.Mesh(aura,glow);s.rotation.x=g.rotation.x=-Math.PI/2;scene.add(m,s,g);m.visible=s.visible=g.visible=false;return {m,s,g};
  })}]));
  // Stacks are actual table objects. Shared chip geometry and artwork keep updates cheap.
@@ -115,7 +115,8 @@ export function tabletop(el,overlays){
   target.set(0,0,T.MathUtils.lerp(1.65,0,t));camera.position.set(0,y,target.z+z);camera.lookAt(target);camera.updateMatrixWorld();
   let moving=wide!==aim;
   for(const [id,seat] of seats){
-   const {track,objects,selected}=seat, point=SEATS[id];
+   const {track,objects,selected,held}=seat, point=SEATS[id];
+   for(const card of held){const t=reduced?1:Math.min(1,(now-card.start)/370);card.mesh.position.lerpVectors(card.from,card.to,ease(t));card.mesh.position.y+=Math.sin(t*Math.PI)*.23;card.mesh.quaternion.slerpQuaternions(card.rotation,card.target,ease(t));moving||=t<1;}
    const xy=project(pos.set(point[0],.22,point[1]));
    overlays.seat(id,xy);
    if(!track)continue;
@@ -123,7 +124,8 @@ export function tabletop(el,overlays){
    moving||=p<1;
    const at=Math.max(0,p)*(track.samples.length-1), i=Math.floor(at), b=at-i, low=track.samples[i],high=track.samples[Math.min(i+1,track.samples.length-1)];
    for(let k=0;k<track.length;k++){
-    const {m,s,g}=objects[k],l=low[k],r=high[k],raised=selected.has(k)?0.18:0;
+    const {m,s,g}=objects[k];if(seat.spent.has(k)){m.visible=s.visible=g.visible=false;continue;}
+    const l=low[k],r=high[k],raised=selected.has(k)?0.18:0;
     m.position.set(T.MathUtils.lerp(l[0],r[0],b),T.MathUtils.lerp(l[1],r[1],b)+raised,T.MathUtils.lerp(l[2],r[2],b));
     m.quaternion.set(l[3],l[4],l[5],l[6]).slerp(q.set(r[3],r[4],r[5],r[6]),b);
     s.position.set(m.position.x,.009,m.position.z);g.position.set(m.position.x,.013,m.position.z);g.visible=selected.has(k);
@@ -132,6 +134,9 @@ export function tabletop(el,overlays){
      overlays.die(k,a,Math.max(38,Math.min(100,Math.abs(b.x-a.x)*2.3)));
     }
    }
+   const visible=objects.slice(0,track.length).filter((o,k)=>!seat.spent.has(k));
+   center.set(0,0,0);for(const o of visible)center.add(o.m.position);
+   if(visible.length){center.multiplyScalar(1/visible.length);center.y+=.28;overlays.caption?.(id,project(center));}
   }
   renderer.render(scene,camera);if(moving)schedule();
  }
@@ -155,7 +160,7 @@ export function tabletop(el,overlays){
    if(change)schedule();
   },
   focus(value){if(focus!==value){focus=value;schedule()}},
-  toss(id,values){const s=seats.get(id);if(!s)return 0;const t=throwDice(id,values,s.mats);s.selected.clear();s.track={samples:t.samples,length:values.length,start:performance.now()};s.objects.forEach((o,i)=>{o.m.visible=o.s.visible=i<values.length;o.g.visible=false;if(i<values.length)o.m.material=t.faces[i]});schedule();return reduced?0:duration},
+  toss(id,values){const s=seats.get(id);if(!s)return 0;if(s.clearOnRoll){for(const h of s.held)scene.remove(h.mesh);s.held.length=0;s.clearOnRoll=false;}s.spent.clear();const t=throwDice(id,values,s.mats);s.selected.clear();s.track={samples:t.samples,length:values.length,start:performance.now()};s.objects.forEach((o,i)=>{o.m.visible=o.s.visible=i<values.length;o.g.visible=false;if(i<values.length)o.m.material=t.faces[i]});schedule();return reduced?0:duration},
   pick(x,y){
    const seat=seats.get('you');if(!seat.track)return -1;
    pointer.set(x/el.clientWidth*2-1,1-y/el.clientHeight*2);
@@ -163,7 +168,21 @@ export function tabletop(el,overlays){
    const hit=ray.intersectObjects(seat.objects.slice(0,seat.track.length).map(o=>o.m),false)[0];
    return hit?seat.objects.findIndex(o=>o.m===hit.object):-1;
   },
+  keep(id,indices,hot){
+   const seat=seats.get(id);if(!seat?.track)return;
+   seat.clearOnRoll=hot;
+   for(const index of indices){
+    const a=seat.objects[index];if(!a||seat.spent.has(index))continue;
+    seat.spent.add(index);a.s.visible=a.g.visible=a.m.visible=false;
+    const mesh=new T.Mesh(geo,a.m.material),from=a.m.position.clone(),j=seat.held.length;
+    const to=id==='you'?new T.Vector3(-4.6+j*.65,.36,4.02):new T.Vector3(id==='cpu1'?-5.9:5.9,.36,-4.8+j*.67);
+    const target=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),id==='you'?0:Math.PI/2);
+    mesh.scale.setScalar(.82);mesh.position.copy(from);mesh.quaternion.copy(a.m.quaternion);
+    scene.add(mesh);seat.held.push({mesh,from,to,target,rotation:a.m.quaternion.clone(),start:performance.now()});
+   }
+   schedule();
+  },
   selected(set){seats.get('you').selected=new Set(set);schedule()},
-  clear(){for(const s of seats.values()){s.track=null;s.selected.clear();for(const o of s.objects)o.m.visible=o.s.visible=o.g.visible=false;}schedule()}
+  clear(){for(const s of seats.values()){s.track=null;s.selected.clear();s.spent.clear();s.clearOnRoll=false;for(const h of s.held)scene.remove(h.mesh);s.held.length=0;for(const o of s.objects)o.m.visible=o.s.visible=o.g.visible=false;}schedule()}
  };
 }
