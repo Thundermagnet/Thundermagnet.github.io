@@ -1,16 +1,16 @@
+import {soloTones as tones} from './feedback.js';
 import * as T from './vendor/three.module.js';
 import {World,Body,Box,Vec3,Material,ContactMaterial} from './vendor/cannon-es.js';
 
 export const SEATS={you:[0,4.15],cpu1:[-7.35,-3.2],cpu2:[7.35,-3.2]};
 const PIPS=[[],[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[-1,1],[1,-1],[1,1]],[[-1,-1],[-1,1],[0,0],[1,-1],[1,1]],[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]];
-const tones={you:'#fff0d0',cpu1:'#a5dedf',cpu2:'#dbc9fa'};
 const normals=[new Vec3(1,0,0),new Vec3(-1,0,0),new Vec3(0,1,0),new Vec3(0,-1,0),new Vec3(0,0,1),new Vec3(0,0,-1)];
 const step=1/90, duration=1350;
 const ease=x=>x*x*(3-2*x);
 function faces(color){
  return Array.from({length:6},(_,i)=>{
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
-  const g=x.createLinearGradient(0,0,96,96);g.addColorStop(0,'#fff9ec');g.addColorStop(1,color);x.fillStyle=g;x.fillRect(0,0,96,96);
+  const g=x.createLinearGradient(0,0,96,96);g.addColorStop(0,color);g.addColorStop(1,color);x.fillStyle=g;x.fillRect(0,0,96,96);
   x.strokeStyle='rgba(58,26,44,.13)';x.lineWidth=3;x.strokeRect(5,5,86,86);
   for(const [a,b] of PIPS[i+1]){x.beginPath();x.arc(48+a*23,48+b*23,7,0,Math.PI*2);x.fillStyle=i===0?'#ad203c':'#1b1b2a';x.fill()}
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
@@ -94,6 +94,15 @@ export function tabletop(el,overlays){
  const seats=new Map(Object.entries(SEATS).map(([id])=>[id,{mats:faces(tones[id]),track:null,selected:new Set(),objects:Array.from({length:6},()=>{
   const m=new T.Mesh(geo),s=new T.Mesh(disk,shade),g=new T.Mesh(aura,glow);s.rotation.x=g.rotation.x=-Math.PI/2;scene.add(m,s,g);m.visible=s.visible=g.visible=false;return {m,s,g};
  })}]));
+ // Stacks are actual table objects. Shared chip geometry and artwork keep updates cheap.
+ const tokenImg=new T.TextureLoader().load('./ZapTokenFront.png',()=>schedule());
+ tokenImg.colorSpace=T.SRGBColorSpace;
+ const tokenGeo=new T.CylinderGeometry(.268,.268,.072,28),tokenEdge=new T.MeshStandardMaterial({color:0x8a5a21,metalness:.48,roughness:.4});
+ const tokenTop=new T.MeshStandardMaterial({map:tokenImg,color:0xffffff,transparent:true,roughness:.57});
+ const tokenUsed=new T.MeshStandardMaterial({map:tokenImg,color:0x777183,transparent:true,roughness:.68});
+ const createToken=()=>{const m=new T.Mesh(tokenGeo,[tokenEdge,tokenTop,tokenEdge]);scene.add(m);return m};
+ const chipPiles=new Map(),middle=createToken();middle.position.set(0,.05,-.32);
+ const chipSpots={you:[2.55,4.35],cpu1:[-7.40,-4.17],cpu2:[7.40,-4.17]};
  const target=new T.Vector3(),center=new T.Vector3(), pos=new T.Vector3(),q=new T.Quaternion();const pointer=new T.Vector2(), ray=new T.Raycaster();let wide=1,focus=false,raf=0,last=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function project(v){v.project(camera);return {x:(v.x+1)*.5*el.clientWidth,y:(1-v.y)*.5*el.clientHeight};}
@@ -130,6 +139,21 @@ export function tabletop(el,overlays){
  function fit(){const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();schedule()}
  new ResizeObserver(fit).observe(el);fit();
  return {
+  chips(players,extra){
+   let change=middle.visible!==extra;middle.visible=extra;
+   for(const p of players){
+    let tokens=chipPiles.get(p.id);
+    if(!tokens){tokens=[];chipPiles.set(p.id,tokens);}
+    while(tokens.length<p.chips){tokens.push(createToken());change=true;}
+    let j=0;
+    for(const token of tokens){
+     const [x,z]=chipSpots[p.id],visible=j<p.chips,material=j<p.readyChips?tokenTop:tokenUsed;
+     change||=token.visible!==visible||token.material[1]!==material;
+     token.visible=visible;token.material[1]=material;token.position.set(x+(j%5)*.38,.049+Math.floor(j/5)*.076,z+(j%2)*.10);j++;
+    }
+   }
+   if(change)schedule();
+  },
   focus(value){if(focus!==value){focus=value;schedule()}},
   toss(id,values){const s=seats.get(id);if(!s)return 0;const t=throwDice(id,values,s.mats);s.selected.clear();s.track={samples:t.samples,length:values.length,start:performance.now()};s.objects.forEach((o,i)=>{o.m.visible=o.s.visible=i<values.length;o.g.visible=false;if(i<values.length)o.m.material=t.faces[i]});schedule();return reduced?0:duration},
   pick(x,y){

@@ -4,7 +4,7 @@ function randomInt(min,max){
  do{globalThis.crypto.getRandomValues(pipBuffer)}while(pipBuffer[0]>=limit);
  return min+pipBuffer[0]%span;
 }
-export const WIN=10000, MAX=32;
+export const WIN=10000, MAX=32, EXTRA_THRESHOLD=5000;
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
 export function score(dice) {
  const counts=[0,0,0,0,0,0,0]; for(const d of dice) counts[d]++;
@@ -29,7 +29,7 @@ export function best(dice){
  }
  return indices;
 }
-export function fresh(now){return {phase:'lobby',round:0,players:[],chips:[],events:[],seq:0,rev:0,deadline:0,winner:null,expiresAt:new Date(now+7200000)}}
+export function fresh(now){return {phase:'lobby',round:0,players:[],chips:[],extraAwarded:false,events:[],seq:0,rev:0,deadline:0,winner:null,expiresAt:new Date(now+7200000)}}
 const windowMs={roll:60000,zap:20000,forced:40000,result:4500};
 const phase=(s,name,now)=>{s.phase=name;s.deadline=now+(windowMs[name]||0)};
 function event(s,e){s.events.push({...e,id:++s.seq});if(s.events.length>24)s.events.shift()}
@@ -49,7 +49,7 @@ const spare=(s,p)=>s.chips.filter(c=>c.owner===p.id&&!c.used);
 function roll(s,p,die){
  p.dice=Array.from({length:p.remaining},die);p.status='select';
  event(s,{kind:'roll',player:p.id,dice:p.dice});
- if(!best(p.dice).length){p.pending=0;p.status='zonked';p.forced=0;}
+ if(!best(p.dice).length){p.pending=0;p.status='zonked';p.forced=0;event(s,{kind:'zonk',player:p.id});}
 }
 function keep(p,ids){
  if(!Array.isArray(ids)||ids.length>6||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||i<0||i>=p.dice.length))fail(400,'Select dice from this roll.');
@@ -60,7 +60,14 @@ function keep(p,ids){
  p.dice=[];p.status='ready';
 }
 function bank(s,now){
+ const scored=s.players.filter(p=>p.pending>0).map(p=>p.id);
  const ranked=s.players.map(p=>{p.total+=p.pending;return p}).sort((a,b)=>b.total-a.total);
+ if(scored.length)event(s,{kind:'bank',players:scored});
+ if(!s.extraAwarded&&ranked[0].total>EXTRA_THRESHOLD){
+  const last=s.players.reduce((low,p)=>p.total<low.total?p:low);
+  s.extraAwarded=true;s.chips.push({id:'center-extra',owner:last.id,used:false});
+  event(s,{kind:'extra',to:last.id,chip:'center-extra'});
+ }
  if(ranked[0].total>=WIN && ranked[0].total>ranked[1].total){s.winner=ranked[0].id;phase(s,'finished',now)}
  else phase(s,'result',now);
 }
@@ -83,8 +90,10 @@ function settle(s,now,die){
    const voters=s.players.filter(p=>spare(s,p).length&&eligible(s,p).length);
    if(voters.some(p=>p.intent===null))return;
    let any=false;
+   const cpuTargets=new Set();
    for(const p of voters){
     const target=eligible(s,p).find(t=>t.id===p.intent);if(!target)continue;
+    if(p.cpu){if(cpuTargets.has(target.id))continue;cpuTargets.add(target.id);}
     const chip=spare(s,p)[0];chip.owner=target.id;chip.used=true;target.forced++;
     event(s,{kind:'zap',from:p.id,to:target.id,chip:chip.id});any=true;
    }
@@ -110,14 +119,14 @@ function timeout(s,now,die){
  if(s.phase!=='roll'&&s.phase!=='forced')return;
  for(const p of s.players){
   if(!active(p))continue;
-  if(!p.pending&&p.status==='ready'&&s.phase==='roll'){p.status='zonked';continue}
+  if(!p.pending&&p.status==='ready'&&s.phase==='roll'){p.status='zonked';event(s,{kind:'zonk',player:p.id});continue}
   let i=0;
   for(;active(p)&&i<96;i++){
    if(p.status==='select') keep(p,best(p.dice));
    else if(mayStop(s,p)){p.status='stopped';p.decisionAt=p.total+p.pending+1;}
    else {if(p.forced)p.forced--;roll(s,p,die)}
   }
-  if(active(p)){p.pending=0;p.forced=0;p.status='zonked'}
+  if(active(p)){p.pending=0;p.forced=0;p.status='zonked';event(s,{kind:'zonk',player:p.id})}
  }
  settle(s,now,die);
 }
@@ -153,7 +162,7 @@ export function play(s,id,action,now=Date.now(),die=()=>randomInt(1,7)){
 }
 export function view(s,id){
  const me=s.players.find(p=>p.id===id);
- return {phase:s.phase,round:s.round,deadline:s.deadline,winner:s.winner,rev:s.rev,events:id==='host'?s.events:[],
+ return {phase:s.phase,round:s.round,deadline:s.deadline,winner:s.winner,rev:s.rev,extraAvailable:!s.extraAwarded,events:id==='host'?s.events:s.events.filter(e=>e.to===id||e.from===id||e.player===id||e.players?.includes(id)),
   players:s.players.map(p=>({id:p.id,name:p.name,total:p.total,pending:p.pending,status:p.status,chips:s.chips.filter(c=>c.owner===p.id).length,readyChips:spare(s,p).length,decided:p.intent!==null})),
   me:me?{id:me.id,dice:me.dice,kept:me.kept,remaining:me.remaining,status:me.status,mayStop:mayStop(s,me),mustZap:!!leader(s),targets:s.phase==='zap'&&me.intent===null&&spare(s,me).length?eligible(s,me).map(p=>p.id):[],best:me.status==='select'?best(me.dice):[]}:null};
 }

@@ -2,9 +2,9 @@ import * as T from './vendor/three.module.js';
 import {World,Body,Box,Vec3,Quaternion,SAPBroadphase,Material,ContactMaterial} from './vendor/cannon-es.js';
 const axes=[new Vec3(1,0,0),new Vec3(-1,0,0),new Vec3(0,1,0),new Vec3(0,-1,0),new Vec3(0,0,1),new Vec3(0,0,-1)];
 const pips=[[],[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[-1,1],[1,-1],[1,1]],[[-1,-1],[-1,1],[0,0],[1,-1],[1,1]],[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]];
-function material(d){
+function material(d,color){
  const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
- x.fillStyle='#eee4cb';x.fillRect(0,0,96,96);x.strokeStyle='#fcf3de';x.lineWidth=6;x.strokeRect(3,3,90,90);
+ x.fillStyle=color;x.fillRect(0,0,96,96);x.strokeStyle='#fcf3de';x.lineWidth=6;x.strokeRect(3,3,90,90);
  for(const [a,b] of pips[d]){x.beginPath();x.arc(48+23*a,48+23*b,6.5,0,Math.PI*2);x.fillStyle=d===1?'#9b2944':'#241732';x.fill()}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  return new T.MeshStandardMaterial({map,roughness:.36});
@@ -20,7 +20,7 @@ export function stage(el){
  for(const [x,z,w,h] of [[-5.1,0,.25,6.55],[5.1,0,.25,6.55],[0,-3.28,10.45,.25],[0,3.28,10.45,.25]]){
   const rail=new T.Mesh(new T.BoxGeometry(w,.45,h),railMat);rail.position.set(x,.12,z);scene.add(rail);
  }
- const geo=new T.BoxGeometry(.94,.94,.94);const faces=Array.from({length:6},(_,i)=>material(i+1));
+ const geo=new T.BoxGeometry(.94,.94,.94);const colors=new Map(), getFaces=color=>{if(!colors.has(color))colors.set(color,Array.from({length:6},(_,i)=>material(i+1,color)));return colors.get(color)};const faces=getFaces('#eee4cb');
  const meshes=Array.from({length:6},()=>{const m=new T.Mesh(geo,faces);scene.add(m);m.visible=false;return m});
  const shadows=meshes.map(()=>{const m=new T.Mesh(new T.CircleGeometry(.6,24),new T.MeshBasicMaterial({color:0x061819,transparent:true,opacity:.37,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));el.append(renderer.domElement);
@@ -31,7 +31,8 @@ export function stage(el){
  }
  const ro=new ResizeObserver(fit);ro.observe(el);fit();
  let animation=0;
- function toss(values){
+ function toss(values,color){
+  const faces=getFaces(color||'#eee4cb');
   cancelAnimationFrame(animation);
   const world=new World({gravity:new Vec3(0,-17,0)});world.broadphase=new SAPBroadphase(world);world.solver.iterations=8;
   const diceMat=new Material('dice'),table=new Material('felt');

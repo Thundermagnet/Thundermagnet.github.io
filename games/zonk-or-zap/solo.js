@@ -3,7 +3,7 @@ import {fresh,join,play,advance,view} from './original-rules.js';
 export function makeSolo(opponents=2, now=Date.now(), die){
  const match=fresh(now);
  join(match,'you','You');
- for(let i=1;i<=opponents;i++)join(match,'cpu'+i,'CPU '+i);
+ for(let i=1;i<=opponents;i++){join(match,'cpu'+i,'CPU '+i);match.players.at(-1).cpu=true;}
  play(match,'host',{type:'start'},now,die);
  const pace=new Map();
  function chooseCpu(id){

@@ -1,3 +1,4 @@
+import {pile,sound,soloTones} from './feedback.js';
 import {makeSolo} from './solo.js';
 import {score} from './original-rules.js';
 const $=s=>document.querySelector(s), table=$('#solo-scores'), live=$('#message'), phase=$('#phase');
@@ -5,6 +6,7 @@ const format=new Intl.NumberFormat(), pretty=n=>format.format(n);
 const seats=new Map(), dice=[], picked=new Set();
 const fallbackPos={you:[.5,.83],cpu1:[.21,.24],cpu2:[.79,.24]};
 const glyph=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+let zapEnd=0,zapTimer,scoreSignature='';
 let game,state,rig=null,seen=0,round=0,rollKey='',showAt=0,timer,firstRoll=false;
 function btn(label,fn,props={}){
  const el=document.createElement('button');el.type='button';el.textContent=label;
@@ -13,7 +15,7 @@ function btn(label,fn,props={}){
 function makeSeat(id,name){
  const el=document.createElement('section');
  el.className='table-seat';el.dataset.id=id;
- el.innerHTML='<div class="seat-plaque"><strong></strong><output class="total"></output></div><div class="seat-score"></div><div class="table-zonk" role="status" hidden></div><div class="seat-actions"></div><span class="rival-dice" aria-hidden="true"></span>';
+ el.innerHTML='<div class="seat-plaque"><strong></strong></div><div class="seat-score" hidden></div><div class="seat-pile"></div><div class="table-zonk" role="status" hidden></div><div class="seat-actions"></div><span class="rival-dice" aria-hidden="true"></span>';
  el.querySelector('strong').textContent=name;
  el.querySelector('.table-zonk').textContent=id==='you'?'ZONK!':name+' ZONKED!';
  table.append(el);
@@ -53,7 +55,7 @@ function layoutFallback(){
  }
 }
 new ResizeObserver(layoutFallback).observe(table);
-import('./solo-tabletop.js?v=one-table-20261215b').then(({tabletop})=>{
+import('./solo-tabletop.js').then(({tabletop})=>{
  rig=tabletop(table,{seat:placeSeat,die:placeDie});
  if(!rig)return;
  table.classList.add('is-3d');
@@ -63,7 +65,7 @@ import('./solo-tabletop.js?v=one-table-20261215b').then(({tabletop})=>{
 }).catch(error=>console.warn('Using tabletop dice fallback:',error));
 
 function reset(){
- game=makeSolo(2);seen=0;round=0;rollKey='';showAt=0;firstRoll=false;picked.clear();clearTimeout(timer);state=game.snapshot();
+ game=makeSolo(2);seen=0;round=0;zapEnd=0;clearTimeout(zapTimer);$('#zap-banner').hidden=true;rollKey='';showAt=0;firstRoll=false;picked.clear();clearTimeout(timer);state=game.snapshot();
  live.textContent='';render();
 }
 function act(type,args={}){
@@ -79,9 +81,9 @@ function toggle(i){
 }
 function flight(from,to){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const a=seats.get(from).el,b=seats.get(to).el;
+ const a=from?seats.get(from).el:$('.center-token'),b=seats.get(to).el;
  const chip=document.createElement('img');chip.className='table-zap-chip';chip.alt='';chip.src='./ZapTokenFront.png';
- chip.style.left=a.style.left;chip.style.top=a.style.top;table.append(chip);
+ chip.style.left=(a.offsetLeft)+'px';chip.style.top=(a.offsetTop)+'px';table.append(chip);
  const dx=b.offsetLeft-a.offsetLeft,dy=b.offsetTop-a.offsetTop;
  const motion=chip.animate([{transform:'translate(-50%,-50%) rotate(0)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-80)+'px) rotate(170deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(350deg)',opacity:0}],{duration:650,easing:'ease-out'});
  motion.onfinish=motion.oncancel=()=>chip.remove();
@@ -102,7 +104,9 @@ function render(){
  if(key!==rollKey||events.some(e=>e.kind==='roll'&&e.player==='you')){rollKey=key;picked.clear();rig?.selected(picked)}
  let delayed=0;
  for(const e of events){
-  if(e.kind==='zap'){flight(e.from,e.to);if(e.to==='you')live.textContent='You were zapped. Roll again.';}
+  if(e.kind!=='zonk')sound(e.kind);
+  if(e.kind==='zap'||e.kind==='extra'){flight(e.from,e.to);if(e.kind==='zap'){const banner=$('#zap-banner');banner.textContent=e.to==='you'?'YOU GOT ZAPPED!':state.players.find(p=>p.id===e.to).name+' GOT ZAPPED!';banner.hidden=false;zapEnd=now+2900;clearTimeout(zapTimer);zapTimer=setTimeout(()=>{banner.hidden=true},2900);if(e.to==='you')live.textContent='You were zapped. Roll again.';}}
+  if(e.kind==='zonk'){const s=seats.get(e.player);setTimeout(()=>sound('zonk'),Math.max(0,(s?.zAt||0)-performance.now()));}
   if(e.kind!=='roll')continue;
   const s=seats.get(e.player);s.values=e.dice;
   const ms=rig?.toss(e.player,e.dice)||0;
@@ -112,6 +116,10 @@ function render(){
  }
  if(events.length)seen=events.at(-1).id;
  if(delayed)rerenderSoon(delayed);
+ $('.center-token').hidden=!state.extraAvailable;
+ rig?.chips(state.players,state.extraAvailable);
+ const signature=JSON.stringify(state.players.map(p=>[p.id,p.name,p.total,p.pending,p.status]));
+ if(scoreSignature!==signature){scoreSignature=signature;$('#top-scores').innerHTML=state.players.map(p=>'<div class="score-seat" style="--player-tint:'+soloTones[p.id]+'"><strong>'+p.name+'</strong><output class="total">'+pretty(p.total)+'</output><span>'+(p.status==='zonked'?'ZONK':'+'+pretty(p.pending))+'</span></div>').join('');}
  const select=canSelect(), rolling=now<showAt;
  const amount=score([...picked].map(i=>me.dice[i]));
  rig?.focus(firstRoll&&((active()&&['ready','select'].includes(me.status))||rolling));
@@ -119,7 +127,7 @@ function render(){
  phase.textContent=winner?winner.name+' wins '+pretty(winner.total):'Round '+round+' · '+({roll:'Roll',zap:'Zap',forced:'Roll again',result:'Scores'})[state.phase];
  for(const p of state.players){
   const s=seats.get(p.id);
-  s.el.querySelector('.total').textContent=pretty(p.total);
+  const holdings=s.el.querySelector('.seat-pile'), chipState=p.chips+'-'+p.readyChips; if(holdings.dataset.chips!==chipState){holdings.dataset.chips=chipState;holdings.innerHTML=pile(p.chips,p.readyChips);}
   s.el.querySelector('.seat-score').textContent='Round '+pretty(p.pending)+' · '+p.readyChips+' Zap'+(p.readyChips===1?'':'s');
   s.el.querySelector('.table-zonk').hidden=p.status!=='zonked'||now<s.zAt;
   s.el.querySelector('.rival-dice').textContent=p.id==='you'?'':s.values.map(n=>glyph[n]).join(' ');

@@ -35,3 +35,20 @@ button:disabled{cursor:default;opacity:.56}
 #message{position:absolute;z-index:7;bottom:clamp(.4rem,2vh,1.1rem);left:50%;width:max-content;max-width:90vw;transform:translateX(-50%);color:#f7e1ba;font-weight:760;text-align:center;pointer-events:none}
 @media(max-width:550px){header a,header button{font-size:.77rem}.seat-actions button{padding:.42rem .44rem;font-size:.83rem}.physical-table:not(.is-3d)::before{inset:19% 2% 14%}}
 @media(prefers-reduced-motion:reduce){.table-zonk{animation:none}}
+
+.solo-scorebar{position:absolute;inset:3.35rem .55rem auto;z-index:7;display:flex;justify-content:center;gap:.45rem;pointer-events:none}
+.score-seat{border:1px solid color-mix(in srgb,var(--player-tint) 62%,#29201a);border-radius:.55rem;background:#181619eb;display:grid;grid-template-columns:auto auto;align-items:center;gap:.06rem .48rem;padding:.26rem .52rem;min-width:min(24vw,7rem);text-align:center;line-height:1.06}
+.score-seat strong{color:var(--player-tint);font-size:clamp(.72rem,1.8vw,.96rem)}
+.score-seat output{font-weight:900;font-size:clamp(.9rem,2.25vw,1.3rem)}
+.score-seat span{grid-column:1/-1;color:#e4cfae;font-size:.68rem}
+.zap-pile{display:inline-flex;padding:.16rem;align-items:center;vertical-align:middle}
+.zap-pile img{width:1.33rem;height:1.33rem;object-fit:contain;filter:drop-shadow(0 2px 1px #241807a6)}
+.zap-pile img+img{margin-left:-.29rem}
+.zap-pile .spent{filter:brightness(.55)}
+.center-token{position:absolute;left:50%;top:45%;width:2.6rem;height:2.6rem;transform:translate(-50%,-50%);pointer-events:none}
+.center-token img{display:block;width:100%;height:100%}
+.is-3d .center-token{opacity:0}
+.is-3d .seat-pile{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.zap-announcement{position:absolute;z-index:6;top:39%;left:50%;width:100%;transform:translateX(-50%);text-align:center;font-weight:1000;letter-spacing:.025em;font-size:clamp(2.1rem,7.5vw,6.7rem);color:#ffdc7a;text-shadow:0 0 9px #ff7e27,1px 4px #7d2504,0 0 30px #fc4200;pointer-events:none;animation:zap-reveal .32s cubic-bezier(.15,.85,.25,1)}
+@keyframes zap-reveal{from{opacity:.25;transform:translateX(-50%) scale(.82)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.zap-announcement{animation:none}}

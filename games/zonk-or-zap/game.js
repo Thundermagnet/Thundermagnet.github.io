@@ -1,3 +1,4 @@
+import {pile,sound,seatColor} from './feedback.js';
 import {stage} from './dice.js';
 const root=document.getElementById('app'), msg=document.getElementById('message');
 const $=s=>root.querySelector(s), fmt=new Intl.NumberFormat();
@@ -9,7 +10,7 @@ let session=null,state=null,visual=null,pick=new Set(),shownDice='',knownEvent=0
 let sequence=[],playing=false,rollTimer=0,previousRev=-1,requestGen=0;
 const html=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
 const button=(id,text,primary=false)=>'<button id="'+id+'"'+(primary?' class="primary"':'')+'>'+text+'</button>';
-const cover='<img class="cover" src="./cover.svg" alt="Zonk or Zap">';
+const cover='<img class="cover" src="./original-box-cover.jpg" alt="Zonk or Zap">';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function alert(text){msg.textContent=text;clearTimeout(toast);if(text)toast=setTimeout(()=>msg.textContent='',4500)}
 async function api(path='',body=undefined,key=session?.key){
@@ -56,8 +57,8 @@ function start(value){
  stop();session={code:value.code,key:value.key,id:value.id};
  try{sessionStorage.setItem('zonk-session',JSON.stringify(session))}catch{}
  const host=session.id==='host';
- root.innerHTML=host?'<section class="board"><header><div><h1>Zonk or Zap</h1><p id="phase"></p></div><div class="actions"><span id="timer"></span>'+button('full','Fullscreen')+button('start','Start',true)+button('close','Close room')+'</div></header><div class="tray"><span class="tray-label" id="roll-name"></span><div class="invite" id="invite"><img alt="Scan to join" src="https://us-central1-thundermagnet-backend.cloudfunctions.net/zonkOrZapRooms/zonk-or-zap/api/rooms/'+session.code+'/qr?brand=1"><div><div class="code">'+session.code+'</div><span id="seats"></span><button id="copy-invite" class="primary">Copy invite link</button><input id="invite-url" aria-label="Invite link" readonly hidden></div></div></div><div class="scoreboard" id="players"></div></section>':
- '<section class="controller"><header><div><h1 id="identity"></h1><p id="phase"></p></div><div class="metrics"><span>Bank <strong id="bank"></strong></span><span>Round <strong id="potential"></strong></span><span id="timer"></span></div></header><div class="tray"><span class="tray-label" id="roll-name"></span></div><div class="control-panel" id="actions"></div></section>';
+ root.innerHTML=host?'<section class="board"><header><div><h1>Zonk or Zap</h1><p id="phase"></p></div><div class="actions"><span id="timer"></span>'+button('full','Fullscreen')+button('start','Start',true)+button('close','Close room')+'</div></header><div class="tray"><span class="tray-label" id="roll-name"></span><div class="party-center-token" id="center-chip" title="Last place gets this after someone passes 5,000" hidden><img src="./ZapTokenFront.png" alt="Extra Zap token"></div><div id="zap-banner" class="party-zap-alert" role="alert" hidden></div><div class="invite" id="invite"><img alt="Scan to join" src="https://us-central1-thundermagnet-backend.cloudfunctions.net/zonkOrZapRooms/zonk-or-zap/api/rooms/'+session.code+'/qr?brand=1"><div><div class="code">'+session.code+'</div><span id="seats"></span><button id="copy-invite" class="primary">Copy invite link</button><input id="invite-url" aria-label="Invite link" readonly hidden></div></div></div><div class="scoreboard" id="players"></div></section>':
+ '<section class="controller"><header><div><h1 id="identity"></h1><p id="phase"></p></div><div class="metrics"><span>Bank <strong id="bank"></strong></span><span>Round <strong id="potential"></strong></span><span id="timer"></span></div></header><div class="tray"><span class="tray-label" id="roll-name"></span><div id="zap-banner" class="party-zap-alert" role="alert" hidden></div></div><div class="control-panel" id="actions"></div></section>';
  visual=stage($('.tray'));
  $('#start')?.addEventListener('click',()=>act('start'));
  $('#full')?.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{alert('Fullscreen is unavailable here.')}});
@@ -75,7 +76,7 @@ function start(value){
    input.value=link.href;input.hidden=false;input.focus();input.select();
   }
  });
- if(host)knownEvent=value.state.events.at(-1)?.id||0;
+ knownEvent=value.state.events.at(-1)?.id||0;
  receive(value.state);schedule();
 }
 function clock(){const t=$('#timer');if(t)t.textContent=state?.deadline&&state.phase!=='finished'?Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+'s':''}
@@ -127,11 +128,11 @@ function showRoll(){
  const e=sequence.shift();const label=$('#roll-name');
  label.textContent=state.players.find(p=>p.id===e.player)?.name||'';
  if(!visual)label.textContent+='  '+e.dice.map(n=>pip[n]).join(' ');
- const duration=visual?.toss(e.dice)||300;playing=true;
+ sound('roll');const duration=visual?.toss(e.dice,seatColor(state.players.findIndex(p=>p.id===e.player)))||300;playing=true;
  rollTimer=setTimeout(()=>{playing=false;showRoll()},duration+85);
 }
 function slideChip(e){
- const a=$('#players').querySelector('[data-id="'+e.from+'"]');
+ const a=e.kind==='extra'?$('#center-chip'):$('#players').querySelector('[data-id="'+e.from+'"]');
  const b=$('#players').querySelector('[data-id="'+e.to+'"]');
  if(!a||!b||reduce)return;
  const start=a.getBoundingClientRect(),end=b.getBoundingClientRect();
@@ -141,30 +142,49 @@ function slideChip(e){
  const m=chip.animate([{transform:'translate(0,0) rotate(0deg) scale(.63)',opacity:.25},{transform:'translate('+dx*.52+'px,'+(dy*.52-60)+'px) rotate(190deg) scale(1.12)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) rotate(390deg) scale(.7)',opacity:.1}],{duration:650,easing:'cubic-bezier(.22,.8,.25,1)'});
  m.onfinish=m.oncancel=()=>chip.remove();
 }
+let clearZapBanner;
+function zapBanner(message){
+ const el=$('#zap-banner');if(!el)return;
+ el.textContent=message;el.hidden=false;clearTimeout(clearZapBanner);
+ clearZapBanner=setTimeout(()=>el.hidden=true,3200);
+}
 function refreshHost(){
  const rows=$('#players');const n=state.players.length;
  rows.style.setProperty('--cols',n>24?8:n>12?6:n>6?4:3);rows.style.setProperty('--phone-cols',n>18?4:n>8?3:2);
- rows.innerHTML=state.players.map((p,i)=>'<div class="seat '+(p.status==='zonked'?'zonk ':'')+(p.id===state.winner?'win':'')+'" data-id="'+p.id+'" style="--seat:hsl('+((i*137.5+33)%360)+' 78% 67%)"><span class="name" title="'+html(p.name)+'">'+html(p.name)+(p.status==='stopped'?' ✓':'')+'</span><b class="now">'+(p.status==='zonked'?'Zonk':'+'+fmt.format(p.pending))+'</b><b class="total">'+fmt.format(p.total)+'</b><span class="chips" title="Available Zap chips / owned">◉ '+p.readyChips+'/'+p.chips+'</span></div>').join('');
+ rows.innerHTML=state.players.map((p,i)=>'<div class="seat '+(p.status==='zonked'?'zonk ':'')+(p.id===state.winner?'win':'')+'" data-id="'+p.id+'" style="--seat:hsl('+((i*137.5+18)%360)+' 76% 64%)"><span class="name" title="'+html(p.name)+'">'+html(p.name)+(p.status==='stopped'?' ✓':'')+'</span><b class="now">'+(p.status==='zonked'?'Zonk':'+'+fmt.format(p.pending))+'</b><b class="total">'+fmt.format(p.total)+'</b><span class="chips">'+pile(p.chips,p.readyChips)+'</span></div>').join('');
  $('#invite').hidden=state.phase!=='lobby';$('#seats').textContent=n+' / 32';
  $('#start').hidden=state.phase!=='lobby';$('#start').disabled=n<2||busy;
  const fresh=state.events.filter(e=>e.id>knownEvent);
  if(fresh.length){
-  for(const e of fresh.filter(e=>e.kind==='zap'))slideChip(e);
+  for(const e of fresh){
+   if(e.kind==='zap'||e.kind==='extra'){slideChip(e);sound(e.kind);const name=state.players.find(p=>p.id===e.to)?.name;if(name)zapBanner(name+(e.kind==='zap'?' GOT ZAPPED!':' GETS THE EXTRA ZAP!'));}
+   else if(e.kind!=='roll')sound(e.kind);
+  }
   // Keep the big-screen roll showcase recent with 32 simultaneous players.
   sequence.push(...fresh.filter(e=>e.kind==='roll').slice(-3));sequence=sequence.slice(-3);showRoll();
   knownEvent=fresh.at(-1).id;
  }
+ $('#center-chip').hidden=state.phase==='lobby'||state.extraAvailable===false;
 }
 function refreshPhone(){
  const m=state.me,p=state.players.find(p=>p.id===session.id),box=$('#actions');
  if(!m||!p)return;
+ const color=seatColor(state.players.findIndex(player=>player.id===p.id));
+ box.style.setProperty('--die-color',color);
+ const fresh=state.events.filter(e=>e.id>knownEvent);
+ for(const e of fresh){
+  if(e.kind==='zap'&&e.to===p.id)zapBanner('YOU GOT ZAPPED!');
+  if(e.kind==='extra'&&e.to===p.id)zapBanner('YOU GOT THE EXTRA ZAP!');
+  sound(e.kind);
+ }
+ if(fresh.length)knownEvent=fresh.at(-1).id;
  $('#identity').textContent=p.name;$('#bank').textContent=fmt.format(p.total);$('#potential').textContent=p.status==='zonked'?'Zonk':fmt.format(p.pending);
  const key=JSON.stringify([state.round,state.phase,m.status,m.dice,p.pending]);
  if(m.dice.length&&key!==shownDice){
   const keepKey=JSON.stringify([state.round,m.dice,p.pending,m.remaining]);
   if(keepKey!==shownDice){
    shownDice=keepKey;pick.clear();clearTimeout(revealTimer);
-   const duration=visual?.toss(m.dice)||0;
+   const duration=visual?.toss(m.dice,color)||0;
    $('#roll-name').textContent=visual?'':m.dice.map(n=>pip[n]).join(' ');
    diceLocked=duration>0;
    if(diceLocked)revealTimer=setTimeout(()=>{diceLocked=false;refresh()},Math.min(duration,1250));
@@ -182,7 +202,7 @@ function refreshPhone(){
  else if(p.status==='ready')content='<div class="actions">'+button('roll','Roll '+m.remaining+(m.remaining===1?' die':' dice'),true)+(m.mayStop?button('stop','Submit '+fmt.format(p.pending)):'')+'</div>';
  else content=diceLocked?'<h2>Rolling…</h2>':'<h2>Keep scoring dice</h2><div class="dice">'+m.dice.map((d,i)=>'<button class="die '+(pick.has(i)?'picked':'')+'" aria-label="Die '+(i+1)+': '+d+'" aria-pressed="'+pick.has(i)+'" data-die="'+i+'">'+pip[d]+'</button>').join('')+'</div><div class="actions">'+button('keep','Keep selected',true)+button('suggest','Select best')+'</div>';
  if(m.kept.length&&['roll','forced'].includes(state.phase))content+='<p class="subdued">Kept: '+m.kept.map(n=>pip[n]).join(' ')+'</p>';
- content+='<p class="subdued">◉ '+p.readyChips+' available / '+p.chips+' owned</p>';
+ content+='<div class="phone-pile">'+pile(p.chips,p.readyChips)+'</div>';
  if(box.dataset.html===content)return;
  box.dataset.html=content;box.innerHTML=content;
  const keep=$('#keep');if(keep)keep.disabled=!pick.size;
