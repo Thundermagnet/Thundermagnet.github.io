@@ -336,3 +336,15 @@ a.version-card:hover, a.version-card:focus-visible { border-color: var(--yellow)
 @media (prefers-reduced-motion: reduce) {
     .games-page #topbar, .games-page .center-block { transition: none; }
 }
+
+.games-page .page-intro { margin-bottom: 18px; }
+.catalog-filter { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+.catalog-filter[hidden], .game-list > li[hidden] { display: none; }
+.catalog-filter select {
+    min-block-size: 36px; max-inline-size: 100%; padding: 4px 9px;
+    border: 1px solid rgba(255, 191, 125, .34); border-radius: 7px;
+    color: #ffe9cd; background: #211719; color-scheme: dark;
+    font: 600 .875rem/1.2 system-ui, sans-serif; cursor: pointer;
+}
+.catalog-filter select:hover { border-color: #efaa6c; }
+.catalog-filter select:focus-visible { outline: 2px solid #ffb46d; outline-offset: 2px; }

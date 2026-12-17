@@ -173,3 +173,19 @@ document.querySelectorAll('button.game-card[aria-controls]').forEach((card) => {
         startedOnBackdrop = false;
     });
 });
+
+// These categories describe how a game can be played and may overlap.
+const gameFilter = document.getElementById("game-filter");
+if (gameFilter) {
+    const items = document.querySelectorAll("#arcade-games > li[data-game-filters]");
+    const applyFilter = () => {
+        const selected = gameFilter.value;
+        for (const item of items) {
+            item.hidden = selected !== "all" && !item.dataset.gameFilters.split(/\s+/).includes(selected);
+        }
+    };
+    gameFilter.addEventListener("change", applyFilter);
+    window.addEventListener("pageshow", applyFilter);
+    applyFilter();
+    gameFilter.closest(".catalog-filter").hidden = false;
+}
