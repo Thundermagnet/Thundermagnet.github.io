@@ -1,21 +1,7 @@
 const API_ROOT='https://us-central1-thundermagnet-backend.cloudfunctions.net/marbleGrandPrix/v2/api/rooms';
-const LEGACY_API='https://us-central1-thundermagnet-backend.cloudfunctions.net/marbleGrandPrix/api/rooms';
-const SESSION_KEY='marble.v2.session';
-const safeCode=code=>typeof code==='string'&&/^[A-Z]{4}$/.test(code);
-function legacyEntry(code){
- return './v1.html'+(safeCode(code)?'?join='+encodeURIComponent(code):'');
-}
-async function findLegacy(code,token=null){
- if(!safeCode(code))return null;
- try{
-  const response=await fetch(LEGACY_API+'/'+code,{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{},signal:AbortSignal.timeout(2500)});
-  if(!response.ok)return null;
-  return await response.json();
- }catch{return null;}
-}
-import {mountBuilder} from './builder-v2.js';
-import {createTowerView} from './tower-v2.js';
-import {COUNTDOWN_MS} from './engine-v2.js';
+import {mountBuilder} from './builder-v2.js?v=2';
+import {createTowerView} from './tower-v2.js?v=2';
+import {COUNTDOWN_MS} from './engine-v2.js?v=2';
 const $=id=>document.getElementById(id), show=(id,on)=>{$(id).hidden=!on;};
 const avatarNames=['Smiley','Serious portrait','Surprised face','Access denied','Rotisserie chicken','Rubber chicken','Shark','Startled Possum','Grumpy Fish','Laser Lightshow'];
 const presetURL=i=>'./avatars/ball-'+i+([8,9].includes(i)?'.svg':'.jpg');
@@ -40,7 +26,7 @@ async function request(path,body,token=session?.token){
  if(Number.isFinite(data.serverNow))clockOffset=data.serverNow-(start+Date.now())/2;
  return data;
 }
-function memory(){try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));}catch{}}
+function memory(){try{sessionStorage.setItem('marble.v2.session',JSON.stringify(session));}catch{}}
 function draftKey(){return 'marble.v2.draft.'+session?.code+'.'+session?.player;}
 function saveDraft(modules){
  draft=modules;dirtyDraft=true;
@@ -85,7 +71,8 @@ function paintHeatClock(){
 }
 function gameNow(){return Date.now()+clockOffset;}
 async function getOptions(code){
- const r=await request('/'+code,undefined,null);
+ let r;try{r=await request('/'+code,undefined,null);}
+ catch(err){if(err.status===404)throw Error('That lobby is no longer open. Ask the host for a new code.');throw err;}
  if(!r.open)throw Error('This lobby is closed to new players.');
  joinCode=code;mode=r.imageMode;selected=null;photo=null;
  $('photo').value='';show('photo-preview',false);
@@ -134,7 +121,7 @@ function qr(url){
  for(let y=0;y<n;y++)for(let i=0;i<n;i++)if(q.isDark(y,i))x.fillRect((i+4)*s,(y+4)*s,s,s);
 }
 function enter(data){
- session={role:data.role,code:data.code,token:data.token,player:data.player,join:data.role==='host'?new URL('/games/marble-grand-prix/?join='+data.code,'https://thundermagnet.com').href:data.join};
+ session={role:data.role,code:data.code,token:data.token,player:data.player,join:data.join};
  try{draft=JSON.parse(sessionStorage.getItem(draftKey())||'[]');}catch{draft=[];}
  memory();pageEpoch++;dirtyDraft=false;show('welcome',false);show('game',true);
  const host=session.role==='host';
@@ -259,7 +246,7 @@ function goHome(message=''){
  builder?.();builder=null;builderKey='';tower?.close();tower=null;
  for(const p of avatarCache.values())if(p.url.startsWith('blob:'))URL.revokeObjectURL(p.url);
  avatarCache.clear();
- try{sessionStorage.removeItem(SESSION_KEY);}catch{}
+ try{sessionStorage.removeItem('marble.v2.session');}catch{}
  session=null;state=null;show('game',false);show('tower',false);show('welcome',true);form('menu');if(message)fail(message);
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(session.join);$('copy').textContent='Copied';}catch{prompt('Copy join link:',session.join);}};
@@ -269,33 +256,14 @@ $('leave').onclick=async()=>{
  goHome();
 };
 (async()=>{
- let previous,legacy;
- try{
-  previous=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');
-  legacy=JSON.parse(sessionStorage.getItem('marble.session')||'null');
- }catch{}
- if(previous&&safeCode(previous.code)&&(!invited||invited===previous.code)){
-  try{const r=await request('/'+previous.code,undefined,previous.token);enter({...previous,...r});return;}
-  catch(e){
-   if(![403,404].includes(e.status)){fail('Could not reconnect. Try refreshing.');return;}
-   try{sessionStorage.removeItem(SESSION_KEY);}catch{}
-  }
+ let previous;
+ try{previous=JSON.parse(sessionStorage.getItem('marble.v2.session')||'null');}catch{}
+ if(previous&&(!invited||invited===previous.code)){
+  try{const r=await request('/'+previous.code,undefined,previous.token);enter({...previous,...r});return;}catch{}
  }
- if(legacy&&safeCode(legacy.code)&&typeof legacy.token==='string'&&/^[a-f0-9]{48}$/.test(legacy.token)&&(!invited||invited===legacy.code)){
-  const old=await findLegacy(legacy.code,legacy.token);
-  if(old?.state?.code===legacy.code){location.replace(legacyEntry(invited));return;}
- }
- if(safeCode(invited)){
+ if(invited&&/^[A-Z]{4}$/.test(invited)){
   $('code-input').value=invited;
-  form('join-code');
-  try{await getOptions(invited);}
-  catch(e){
-   if(e.status===404){
-    const old=await findLegacy(invited);
-    if(old?.open===true&&(old.imageMode==='preset'||old.imageMode==='selfie')){location.replace(legacyEntry(invited));return;}
-   }
-   fail(e);
-  }
+  form('join-code');try{await getOptions(invited);}catch(e){fail(e);}
  }
 })();
 
