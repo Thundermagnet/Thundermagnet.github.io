@@ -26,9 +26,9 @@ export class OnlineFeed extends EventTarget{
    const ms=Math.max(0,Date.now()+timeOffset-a.started);
    if(ms>=a.duration){this.emit(next);return;}
    const records=a.frames[Math.min(a.frames.length-1,Math.floor(ms/a.step))];
-   const objects=this.stage?records.map(([id,key,x,y,z,qx,qy,qz,qw,out])=>({id,key,p:[x,y,z],q:[qx,qy,qz,qw],out:!!out})):[];
+   const objects=records.map(([id,key,x,y,z,qx,qy,qz,qw,out])=>({id,key,p:[x,y,z],q:[qx,qy,qz,qw],out:!!out}));
    this.emit({...next,players:prev?.turnId===next.turnId?prev.players:next.players,phase:'dropping',pick:a.pick,objects,last:null});
-   this.frame=delay(paint,this.stage?Math.max(25,a.step-ms%a.step):Math.max(100,a.duration-ms));
+   this.frame=delay(paint,Math.max(25,a.step-ms%a.step));
   };
   paint();
  }

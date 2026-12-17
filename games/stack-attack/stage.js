@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {Catalog,RADIUS} from './catalog.js?v=survivor-1';
+import {Catalog,RADIUS} from './catalog.js?v=pile-1';
 
 const pitch=new T.Quaternion(), up=new T.Vector3(0,1,0);
 const mat=(color,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -74,11 +74,12 @@ function item(key,ghost){
 }
 
 export class Stage{
- constructor(canvas){
+ constructor(canvas,{controller=false}={}){
+  this.controller=controller; this.active=!controller;
   this.scene=new T.Scene();
   this.scene.fog=new T.FogExp2('#101825',.036);
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
-  this.renderer.shadowMap.enabled=true;
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:controller?'low-power':'high-performance'});
+  this.renderer.shadowMap.enabled=!controller;
   this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   this.renderer.toneMapping=T.ACESFilmicToneMapping;
   this.renderer.toneMappingExposure=1.53;
@@ -118,9 +119,16 @@ export class Stage{
   }
   this.particles=[];this.nodes=new Map();this.focusY=.75;this.last=performance.now();this.ghost=null;this.contrast=0;
   this.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  this.resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();};
+  this.resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;this.renderer.setPixelRatio(Math.min(devicePixelRatio,this.controller?1.35:1.75));this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
-  this.render=this.render.bind(this);this.frame=requestAnimationFrame(this.render);
+  this.render=this.render.bind(this);if(this.active)this.frame=requestAnimationFrame(this.render);
+ }
+ setActive(active){
+  if(active===this.active)return;
+  this.active=active;
+  if(active){
+   this.resize();this.last=performance.now();this.frame=requestAnimationFrame(this.render);
+  }else cancelAnimationFrame(this.frame);
  }
  close(){
   cancelAnimationFrame(this.frame);this.observer.disconnect();
@@ -137,7 +145,7 @@ export class Stage{
    node.p.fromArray(o.p);node.q.fromArray(o.q);
   }
   for(const [id,n] of this.nodes)if(!present.has(id)){this.scene.remove(n.g);disposeGroup(n.g);this.nodes.delete(id);}
-  this.top=Math.max(.5,...state.objects.map(o=>o.p[1]));
+  this.top=Math.max(.5,...state.objects.map(o=>o.p[1]),this.controller&&state.phase==='aim'?(state.spawnY??0):0);
   if(state.phase==='aim'&&state.pick){
    if(this.ghostKey!==state.pick.key){
     if(this.ghost){this.scene.remove(this.ghost);disposeGroup(this.ghost);}
@@ -168,6 +176,7 @@ export class Stage{
   }
  }
  render(now){
+  if(this.controller&&now-this.last<30){this.frame=requestAnimationFrame(this.render);return;}
   const dt=Math.min(.055,(now-this.last)/1000);this.last=now;
   const t=1-Math.exp(-dt*22);
   for(const n of this.nodes.values()){n.g.position.lerp(n.p,t);n.g.quaternion.slerp(n.q,t);}
@@ -178,9 +187,10 @@ export class Stage{
    o.t-=dt;if(o.t<=0){this.scene.remove(o.p);disposeGroup(o.p);return false;}
    o.p.position.addScaledVector(o.vel,dt);o.vel.y-=dt*4.2;o.p.material.opacity=Math.min(1,o.t*1.7);return true;
   });
-  const f=Math.max(.4,(this.top||.5)*.42);
+  const f=Math.max(.4,(this.top||.5)*(this.controller ? .48 : .42));
   this.focusY+= (f-this.focusY)*Math.min(1,dt*3.8);
-  const distance=Math.max(13.8,13.8+(this.top||0)*.64)/Math.min(1,this.camera.aspect*.98);
+  const base=this.controller?10.5:13.8;
+  const distance=(base+(this.top||0)*.64)/Math.min(1,this.camera.aspect*.98);
   if(distance*2>this.camera.far){this.camera.far=Math.ceil(distance*3/20)*20;this.camera.updateProjectionMatrix();}
   this.camera.position.set(0,this.focusY+distance*.67,distance*.74);
   this.camera.lookAt(0,this.focusY,0);

@@ -1,6 +1,6 @@
-import { apiRoot, OnlineFeed } from './transport.js?v=survivor-1';
-import { Catalog, RADIUS, aimInside } from './catalog.js?v=survivor-1';
-import { buildWheel, spinAngleAt, tierLabel } from './spinner.js?v=survivor-1';
+import { apiRoot, OnlineFeed } from './transport.js?v=pile-1';
+import { Catalog, RADIUS, aimInside } from './catalog.js?v=pile-1';
+import { buildWheel, spinAngleAt, tierLabel } from './spinner.js?v=pile-1';
 const $=id=>document.getElementById(id);
 const show=(id,on)=>{$(id).hidden=!on;};
 let stage,stream,session,state,renderKey='',resultKey='',alertKey='',serverOffset=0,clockLoop=0,localPose=[0,0,0],poseTurn=-1,aimFrame=0,sending=false,lastAim=0,audio,errorTimer;
@@ -48,13 +48,22 @@ async function enter(info,local=false){
  show('welcome',false);show('match',true);
  $('match').className='match '+(session.role==='host'?'host':'controller');
  $('leave').textContent=session.role==='host'?'Close lobby':'Leave';
- if(session.role==='host'){
-  const {Stage}=await import('./stage.js?v=survivor-1');
-  try{stage=new Stage($('arena'));}catch{fail('The shared screen needs a browser with WebGL.');}
+ const host=session.role==='host', entered=session;
+ const startStage=async()=>{
+  try{
+   const {Stage}=await import('./stage.js?v=pile-1');
+   if(session!==entered)return;
+   stage=new Stage($('arena'),{controller:!host});
+   if(state)updateStage(state);
+  }catch{
+   if(session===entered&&host)fail('The shared screen needs a browser with WebGL.');
+  }
+ };
+ if(host){
   $('qr').src=apiRoot+'/'+session.code+'/qr';
   $('lobby-code').textContent=session.code;
  }
- remember();state=info.state;setState(state);
+ remember();state=info.state;setState(state);void startStage();
  stream=new OnlineFeed(session,state);
  stream.onmessage=e=>{const current=JSON.parse(e.data);setState(current);};
  stream.addEventListener('closed',()=>goHome('The host closed this lobby.'));
@@ -69,6 +78,16 @@ function goHome(message){
 function myTurn(s){
  return session?.role==='player'?session.player===s.active:session?.local;
 }
+function updateStage(s){
+ const controller=session?.role==='player';
+ const visible=!controller||['aim','dropping','result'].includes(s.phase);
+ $('match').classList.toggle('pile-visible',controller&&visible&&!!stage);
+ if(!stage)return;
+ stage.setActive(visible);
+ if(!visible)return;
+ stage.update(s);
+ if(s.phase==='aim'&&myTurn(s))stage.aim(localPose,s.spawnY);
+}
 function setState(s){
  if(!s||!session)return;
  state=s;
@@ -76,8 +95,7 @@ function setState(s){
  else if(Number.isFinite(s.serverNow))serverOffset=s.serverNow-Date.now();
  syncClock();syncSpinner();
  if(s.turnId!==poseTurn){poseTurn=s.turnId;localPose=[0,0,0];$('rotation').value='0';updateCross();}
- stage?.update(s);
- if(s.phase==='aim'&&myTurn(s))stage?.aim(localPose,s.spawnY);
+ updateStage(s);
  const k=s.turnId+':'+s.phase+':'+JSON.stringify(s.players)+':'+s.last?.spill;
  if(k===renderKey)return;renderKey=k;
  const host=session.role==='host',me=myTurn(s),ready=s.phase==='lobby',p=namesById(s.active);

@@ -16,3 +16,15 @@
 .difficulty-spinner[data-tier="hard"] #spinner-result{color:var(--pink)}
 .host #roster{max-height:65dvh;overflow:auto}
 .controller #roster{order:4;border-top:1px solid #7898b341}
+
+/* Keep the live stage above the original controls, not behind them. */
+.controller.pile-visible{gap:.65rem}
+.controller.pile-visible .turn-display{grid-row:1;grid-column:1}
+.controller.pile-visible #arena{display:block;grid-area:2/1;width:100%;height:clamp(8rem,29dvh,17rem);min-width:0;border-radius:.8rem;background:radial-gradient(ellipse,#253a4d,#101825);pointer-events:none}
+.controller.pile-visible .difficulty-spinner{grid-area:2/1;align-self:center}
+.controller.pile-visible .controls{grid-area:3/1}
+@media(max-height:700px){
+ .controller.pile-visible{padding-top:max(3.9rem,calc(env(safe-area-inset-top) + 3rem))}
+ .controller.pile-visible .aim-pad{width:clamp(6rem,34vw,8rem)}
+ .controller.pile-visible .turn-display h2{font-size:clamp(1.55rem,7vw,2.3rem)}
+}
