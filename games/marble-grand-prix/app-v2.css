@@ -31,4 +31,3 @@
 @keyframes mg-result-glow{from{box-shadow:0 0 4rem #ff803677}to{box-shadow:0 0 2rem #190d0f77}}
 @media(max-width:600px){.host[data-phase="heat"] #banner{top:3.8rem}.host #results{width:min(90vw,37rem)} #results .player{grid-template-columns:1.8rem 1.7rem minmax(0,1fr) auto;gap:.4rem}#results .player img{width:1.6rem;height:1.6rem}}
 @media(prefers-reduced-motion:reduce){#game[data-phase="results"] #tower,#game[data-phase="results"] #cue,#results.winner-revealed{animation:none;transition:none}}
-
