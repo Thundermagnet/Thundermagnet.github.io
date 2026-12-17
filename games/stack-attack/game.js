@@ -60,7 +60,7 @@ async function enter(info,local=false){
   }
  };
  if(host){
-  $('qr').src=apiRoot+'/'+session.code+'/qr';
+  $('qr').src=apiRoot+'/'+session.code+'/qr?brand=1';
   $('lobby-code').textContent=session.code;
  }
  remember();state=info.state;setState(state);void startStage();
