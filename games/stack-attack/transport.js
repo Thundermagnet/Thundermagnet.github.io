@@ -51,7 +51,7 @@ export class OnlineFeed extends EventTarget{
    clearTimeout(stop);this.pending=null;
    if(!this.closed){
     const p=this.current?.phase;
-    const base=p==='finished'?6000:p==='lobby'?1500:p==='aim'&&this.stage?440:760;
+    const base=p==='finished'?6000:p==='lobby'?1500:p==='aim'?900:760;
     const backoff=Math.min(8000,base*Math.max(1,this.failures));
     this.timer=delay(()=>this.poll(),document.hidden&&!this.stage?Math.max(backoff,4000):backoff);
    }

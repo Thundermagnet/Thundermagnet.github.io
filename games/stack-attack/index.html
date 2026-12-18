@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#101825">
 <title>Stack Attack</title>
 <link rel="icon" href="./badge.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=pile-1">
-<script type="module" src="./game.js?v=pile-2"></script>
+<link rel="stylesheet" href="./styles.css?v=private-aim-1">
+<script type="module" src="./game.js?v=private-aim-1"></script>
 </head>
 <body>
 <main>
@@ -40,6 +40,7 @@
  <aside id="roster" aria-label="Players"></aside>
  <div id="turn-display" class="turn-display" aria-live="polite"><h2 id="turn-title"></h2><p id="turn-subtitle"></p><div id="clock" class="turn-clock" hidden><span id="clock-number" role="timer"></span><progress id="clock-bar" value="0" max="1" aria-label="Time remaining"></progress></div></div>
  <div id="spinner" class="difficulty-spinner" hidden aria-label="Difficulty spinner">
+  <strong id="spinner-name" class="spinner-name"></strong>
   <div class="spinner-frame"><svg id="spinner-wheel" viewBox="0 0 100 100" aria-hidden="true"></svg><span class="spinner-pointer" aria-hidden="true"></span></div>
   <strong id="spinner-result" role="status"></strong>
  </div>

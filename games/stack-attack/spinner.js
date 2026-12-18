@@ -1,4 +1,4 @@
-import { SPINNER_TIERS, clamp } from './catalog.js?v=survivor-1';
+import { SPINNER_TIERS, clamp } from './catalog.js?v=private-aim-1';
 
 const labels={easy:'Easy',medium:'Medium',hard:'Hard'};
 const far=(fraction,r=50)=>[50+r*Math.sin(fraction*Math.PI*2),50-r*Math.cos(fraction*Math.PI*2)];

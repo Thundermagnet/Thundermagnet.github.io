@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {Catalog,RADIUS} from './catalog.js?v=pile-1';
+import {Catalog,RADIUS} from './catalog.js?v=private-aim-1';
 
 const pitch=new T.Quaternion(), up=new T.Vector3(0,1,0);
 const mat=(color,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -134,7 +134,7 @@ export class Stage{
   cancelAnimationFrame(this.frame);this.observer.disconnect();
   this.scene.traverse(o=>{o.geometry?.dispose();if(o.material)o.material.dispose()});this.renderer.dispose();
  }
- update(state){
+ update(state,{showGhost=false,pose}={}){
   const present=new Set();
   for(const o of state.objects){
    present.add(o.id);let node=this.nodes.get(o.id);
@@ -146,13 +146,14 @@ export class Stage{
   }
   for(const [id,n] of this.nodes)if(!present.has(id)){this.scene.remove(n.g);disposeGroup(n.g);this.nodes.delete(id);}
   this.top=Math.max(.5,...state.objects.map(o=>o.p[1]),this.controller&&state.phase==='aim'?(state.spawnY??0):0);
-  if(state.phase==='aim'&&state.pick){
+  this.renderer.domElement.dataset.ghost=showGhost&&state.phase==='aim'&&state.pick?'owner':'none';
+  if(showGhost&&state.phase==='aim'&&state.pick){
    if(this.ghostKey!==state.pick.key){
     if(this.ghost){this.scene.remove(this.ghost);disposeGroup(this.ghost);}
     this.ghost=item(state.pick.key,true);this.ghostKey=state.pick.key;this.scene.add(this.ghost);
    }
    this.ghost.visible=this.cursor.visible=true;
-   this.aim(state.pose,state.spawnY);
+   this.aim(pose,state.spawnY);
   }else{
    this.cursor.visible=false;
    if(this.ghost){this.scene.remove(this.ghost);disposeGroup(this.ghost);this.ghost=null;this.ghostKey=null;}

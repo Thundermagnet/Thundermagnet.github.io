@@ -28,3 +28,4 @@
  .controller.pile-visible .aim-pad{width:clamp(6rem,34vw,8rem)}
  .controller.pile-visible .turn-display h2{font-size:clamp(1.55rem,7vw,2.3rem)}
 }
+.spinner-name{font-size:clamp(1.25rem,4vw,2rem);line-height:1.1;margin-bottom:.48rem;color:var(--mint);text-align:center;overflow-wrap:anywhere;text-shadow:0 2px 9px #07111b}

@@ -1,9 +1,9 @@
-import { apiRoot, OnlineFeed } from './transport.js?v=pile-1';
-import { Catalog, RADIUS, aimInside } from './catalog.js?v=pile-1';
-import { buildWheel, spinAngleAt, tierLabel } from './spinner.js?v=pile-1';
+import { apiRoot, OnlineFeed } from './transport.js?v=private-aim-1';
+import { Catalog, RADIUS, aimInside } from './catalog.js?v=private-aim-1';
+import { buildWheel, spinAngleAt, tierLabel } from './spinner.js?v=private-aim-1';
 const $=id=>document.getElementById(id);
 const show=(id,on)=>{$(id).hidden=!on;};
-let stage,stream,session,state,renderKey='',resultKey='',alertKey='',serverOffset=0,clockLoop=0,localPose=[0,0,0],poseTurn=-1,aimFrame=0,sending=false,lastAim=0,audio,errorTimer;
+let stage,stream,session,state,renderKey='',resultKey='',serverOffset=0,clockLoop=0,localPose=[0,0,0],poseTurn=-1,aimFrame=0,sending=false,aimKey='',deadlineSaved=false,audio,errorTimer;
 const codeParam=new URL(location.href).searchParams.get('join')?.toUpperCase();
 const storage='stack-attack.session';
 const plane=$('pad');
@@ -33,7 +33,7 @@ function tone(kind){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
-  const seq={tick:[415,550],drop:[260,349,440],placed:[523,659,784],alert:[510,680,825],spill:[215,170,101]}[kind]||[];
+  const seq={tick:[415,550],drop:[260,349,440],placed:[523,659,784],spill:[215,170,101]}[kind]||[];
   seq.forEach((hz,i)=>{
    const osc=audio.createOscillator(),vol=audio.createGain(),when=audio.currentTime+i*.065;
    osc.type=kind==='spill'?'triangle':'sine';osc.frequency.setValueAtTime(hz,when);
@@ -51,7 +51,7 @@ async function enter(info,local=false){
  const host=session.role==='host', entered=session;
  const startStage=async()=>{
   try{
-   const {Stage}=await import('./stage.js?v=pile-1');
+   const {Stage}=await import('./stage.js?v=private-aim-1');
    if(session!==entered)return;
    stage=new Stage($('arena'),{controller:!host});
    if(state)updateStage(state);
@@ -70,7 +70,7 @@ async function enter(info,local=false){
  stream.onerror=()=>{if(session)fail('Trying to reconnect…');};
 }
 function goHome(message){
- stream?.close();stage?.close();stage=null;stream=null;session=null;state=null;renderKey='';resultKey='';alertKey='';poseTurn=-1;syncClock();syncSpinner();
+ stream?.close();stage?.close();stage=null;stream=null;session=null;state=null;renderKey='';resultKey='';clearTimeout(aimFrame);aimFrame=0;aimKey='';poseTurn=-1;syncClock();syncSpinner();
  try{sessionStorage.removeItem(storage);}catch{}
  show('match',false);show('welcome',true);showForm(codeParam?'join':'menu');
  if(message)fail(message);
@@ -85,8 +85,7 @@ function updateStage(s){
  if(!stage)return;
  stage.setActive(visible);
  if(!visible)return;
- stage.update(s);
- if(s.phase==='aim'&&myTurn(s))stage.aim(localPose,s.spawnY);
+ stage.update(s,{showGhost:myTurn(s),pose:localPose});
 }
 function setState(s){
  if(!s||!session)return;
@@ -94,7 +93,7 @@ function setState(s){
  if(Number.isFinite(s.clockOffset))serverOffset=s.clockOffset;
  else if(Number.isFinite(s.serverNow))serverOffset=s.serverNow-Date.now();
  syncClock();syncSpinner();
- if(s.turnId!==poseTurn){poseTurn=s.turnId;localPose=[0,0,0];$('rotation').value='0';updateCross();}
+ if(s.turnId!==poseTurn){poseTurn=s.turnId;aimKey='';deadlineSaved=false;clearTimeout(aimFrame);aimFrame=0;localPose=[0,0,0];$('rotation').value='0';updateCross();}
  updateStage(s);
  const k=s.turnId+':'+s.phase+':'+JSON.stringify(s.players)+':'+s.last?.spill;
  if(k===renderKey)return;renderKey=k;
@@ -115,7 +114,7 @@ function setState(s){
  show('join-ticket',ready&&host&&!session.local);
  $('start').disabled=s.players.length<2;
  const aiming=s.phase==='aim'&&me;
- const skip=host&&['alert','spin','aim'].includes(s.phase)&&!session.local;
+ const skip=host&&['spin','aim'].includes(s.phase)&&!session.local;
  show('controls',aiming||skip);
  show('aim',aiming);show('skip',skip);
  $('drop').disabled=false;
@@ -123,16 +122,8 @@ function setState(s){
  if(ready){
   title.textContent=host?(s.players.length>=2?'Ready to stack':'Waiting for players'):'You’re in';
   sub.textContent=host?s.players.length+(s.players.length===1?' player':' players'):'Watch the shared screen.';
- }else if(s.phase==='alert'){
-  title.textContent=me&&!host?'You’re up next':p+' is up next';
-  sub.textContent=me?'Get ready.':'';
-  if(me&&alertKey!==String(s.turnId)){
-   alertKey=String(s.turnId);display.classList.add('get-ready');
-   if(audio)tone('alert');
-   if(!host)try{navigator.vibrate?.([200,90,100]);}catch{}
-  }
  }else if(s.phase==='spin'){
-  title.textContent=me&&!host?'Your turn':p+'\u2019s turn';
+  title.textContent=!host&&!me?p+'\u2019s turn':'';
   sub.textContent='';
  }else if(s.phase==='aim'||s.phase==='dropping'){
   title.textContent=Catalog[s.pick.key].name;
@@ -164,8 +155,9 @@ function syncSpinner(){
  if(spinFrame)cancelAnimationFrame(spinFrame);
  spinFrame=0;
  const spin=state?.spin;
- const eligible=spin&&spin.turnId===state.turnId&&(session?.role==='host'||myTurn(state))&&['alert','spin','aim'].includes(state.phase);
+ const eligible=spin&&spin.turnId===state.turnId&&(session?.role==='host'||myTurn(state))&&['spin','aim'].includes(state.phase);
  if(!eligible){show('spinner',false);return;}
+ $('spinner-name').textContent=namesById(state.active);
  function paint(){
   spinFrame=0;
   const now=Date.now()+serverOffset;
@@ -186,7 +178,7 @@ function syncSpinner(){
  paint();
 }
 function syncClock(){
- const timed=Boolean(session&&state?.deadline&&['alert','aim'].includes(state.phase));
+ const timed=Boolean(session&&state?.deadline&&state.phase==='aim');
  if($('clock').hidden===timed)show('clock',timed);
  if(timed&&!clockLoop){showClock();clockLoop=setInterval(showClock,80);}
  else if(!timed&&clockLoop){clearInterval(clockLoop);clockLoop=0;}
@@ -194,11 +186,12 @@ function syncClock(){
 function showClock(){
  if(!state?.deadline)return;
  const remaining=Math.max(0,state.deadline-Date.now()-serverOffset);
- const length=state.phase==='aim'?10000:5000;
+ const length=10000;
+ if(myTurn(state)&&remaining<=625&&!deadlineSaved){deadlineSaved=true;queueAim(0);}
  const count=String(Math.ceil(remaining/1000));
  if($('clock-number').textContent!==count)$('clock-number').textContent=count;
  $('clock-bar').value=Math.min(1,remaining/length);
- $('clock').classList.toggle('urgent',state.phase!=='alert'&&remaining<=2000);
+ $('clock').classList.toggle('urgent',remaining<=2000);
 }
 function updateCross(){
  const r=RADIUS-.12;
@@ -207,16 +200,24 @@ function updateCross(){
  stage?.aim(localPose,state?.spawnY);
 }
 function desiredPosition(x,z){
- const [a,b]=aimInside(x,z);localPose[0]=a;localPose[1]=b;updateCross();queueAim();
+ const [a,b]=aimInside(x,z);localPose[0]=a;localPose[1]=b;updateCross();
 }
-function queueAim(){
- if(!state||state.phase!=='aim'||aimFrame)return;
+function queueAim(delay=160){
+ if(!state||state.phase!=='aim'||!myTurn(state))return;
+ clearTimeout(aimFrame);
+ const turn=state.turnId,targetSession=session;
  aimFrame=setTimeout(async()=>{
-  aimFrame=0;if(!state||state.phase!=='aim')return;
-  if(sending){queueAim();return;}
-  sending=true;lastAim=performance.now();
-  try{await action('aim',{x:localPose[0],z:localPose[1],yaw:localPose[2]});}finally{sending=false;}
- },Math.max(40,460-(performance.now()-lastAim)));
+  aimFrame=0;
+  if(session!==targetSession||state?.phase!=='aim'||state.turnId!==turn)return;
+  if(sending){queueAim(40);return;}
+  const [x,z,yaw]=localPose;
+  const saveKey=[x,z,yaw].map(v=>v.toFixed(4)).join(':');
+  if(saveKey===aimKey||(!aimKey&&x===0&&z===0&&yaw===0))return;
+  sending=true;
+  try{
+   if(await action('aim',{x,z,yaw})&&session===targetSession&&state?.turnId===turn)aimKey=saveKey;
+  }finally{sending=false;}
+ },delay);
 }
 function aimPointer(e){
  const a=plane.getBoundingClientRect(),r=RADIUS-.12;
@@ -224,12 +225,15 @@ function aimPointer(e){
 }
 plane.addEventListener('pointerdown',e=>{plane.setPointerCapture(e.pointerId);aimPointer(e);});
 plane.addEventListener('pointermove',e=>{if(plane.hasPointerCapture(e.pointerId))aimPointer(e);});
+plane.addEventListener('pointerup',e=>{aimPointer(e);queueAim();});
+plane.addEventListener('pointercancel',()=>queueAim());
 plane.addEventListener('keydown',e=>{
  const directions={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2]};
  if(!directions[e.key])return;e.preventDefault();
- desiredPosition(localPose[0]+directions[e.key][0],localPose[1]+directions[e.key][1]);
+ desiredPosition(localPose[0]+directions[e.key][0],localPose[1]+directions[e.key][1]);queueAim();
 });
-$('rotation').addEventListener('input',e=>{localPose[2]=Number(e.target.value)*Math.PI/180;updateCross();queueAim();});
+$('rotation').addEventListener('input',e=>{localPose[2]=Number(e.target.value)*Math.PI/180;updateCross();});
+$('rotation').addEventListener('change',()=>queueAim());
 flex('drop',()=>{clearTimeout(aimFrame);aimFrame=0;$('drop').disabled=true;tone('drop');action('drop',{x:localPose[0],z:localPose[1],yaw:localPose[2]});});
 flex('skip',()=>action('skip'));
 flex('make',async()=>{tone('tick');try{await enter(await request('',{}));}catch(e){fail(e.message)}});
