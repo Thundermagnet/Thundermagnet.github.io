@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Party Golf | Thundermagnet</title><link rel="stylesheet" href="./golf-v9.css"><script defer src="./golf-engine-v6.js"></script><script defer src="./vendor/qrcode.js"></script><script defer src="./golf-booth-v4.js"></script><script defer src="./golf-v9.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Party Golf | Thundermagnet</title><link rel="stylesheet" href="./golf-v10.css?v=10"><script defer src="./golf-engine-v7.js?v=7"></script><script defer src="./vendor/qrcode.js"></script><script defer src="./golf-booth-v4.js?v=4"></script><script defer src="./golf-v10.js?v=10"></script></head>
 <body><a id="games" href="/gameMenu.html">‹ Games</a><div id="notice" role="status" hidden></div>
 <main id="landing" class="lobby">
 <header class="wordmark"><svg viewBox="0 0 190 86" aria-hidden="true"><path d="M20 70q58-76 117-21" stroke="#64ffc1" stroke-width="4" stroke-linecap="round" fill="none" stroke-dasharray="6 11"/><ellipse cx="144" cy="68" rx="24" ry="8" fill="#043d39" stroke="#80ffcc" stroke-width="3"/><path d="M147 66V11l35 13-35 15" fill="#fbce6d" stroke="#fbce6d" stroke-width="4" stroke-linejoin="round"/><circle cx="61" cy="38" r="15" fill="#edfdeb"/></svg><h1>PARTY <span>GOLF</span></h1></header>
@@ -8,6 +8,12 @@
 <main id="setup" class="lobby compact" hidden><h2>Make Lobby</h2><form id="makeForm">
 <fieldset><legend>Ball images</legend><div class="choices"><label><input type="radio" name="mode" value="selfie" required><span>Allow selfies</span></label><label><input type="radio" name="mode" value="preset" required><span>Use preset images</span></label></div></fieldset>
 <fieldset><legend>Holes</legend><div class="choices numbers"><label><input type="radio" name="count" value="3" checked><span>3</span></label><label><input type="radio" name="count" value="6"><span>6</span></label><label><input type="radio" name="count" value="9"><span>9</span></label></div></fieldset>
+<fieldset class="course-options"><legend>Course setup</legend>
+<label class="course-option" for="complexity"><span>Hole complexity</span><output id="complexityValue" for="complexity">50%</output></label>
+<input type="range" id="complexity" name="complexity" min="0" max="100" step="1" value="50" aria-label="Hole complexity">
+<label class="course-option" for="obstacleCount"><span>Obstacle count</span><output id="obstacleCountValue" for="obstacleCount">50%</output></label>
+<input type="range" id="obstacleCount" name="obstacleCount" min="0" max="100" step="1" value="50" aria-label="Obstacle count">
+</fieldset>
 <button class="primary" type="submit">Make Lobby</button></form><button class="quiet" data-back>Back</button></main>
 <main id="joiner" class="lobby compact" hidden><h2>Join Lobby</h2><form id="joinForm">
 <div class="fields"><label>Lobby code<input id="code" maxlength="4" minlength="4" required autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label><label>Nickname<input id="name" maxlength="20" required autocomplete="nickname"></label></div>
@@ -18,7 +24,7 @@
 <main id="game" hidden>
 <header id="hud"><div><strong id="gameTitle">Party Golf</strong><span id="holeText"></span></div><span id="remaining"></span><div id="hostActions"><button id="voice" hidden class="quiet" type="button" aria-pressed="false">Voice off</button><button id="fullscreen" class="quiet" type="button" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button><button id="playAgain" class="primary" type="button" hidden>Play again</button><button id="close" class="quiet">End lobby</button></div></header>
 <div id="layout"><aside id="ranking"><h2>Standings</h2><div id="scoreScroll" tabindex="0" aria-label="Scroll scorecard"><table id="scorecard" aria-label="Strokes by hole"><thead><tr id="scoreHead"></tr></thead><tbody id="leaders"></tbody></table></div></aside>
- <section id="view"><canvas id="course" aria-label="Mini golf hole"></canvas><div id="roundMessage" hidden></div><section id="booth" hidden aria-label="Replay commentary" aria-live="polite"></section></section>
+ <section id="view"><canvas id="course" aria-label="Mini golf hole"></canvas><div id="roundMessage" role="status" hidden></div><section id="booth" hidden aria-label="Replay commentary" aria-live="polite"></section></section>
  <aside id="hostPanel"><h2>Join the lobby</h2><strong id="roomCode"></strong><a id="qrLink" aria-label="Open join link"><canvas id="qr" role="img" aria-label="QR code to join this room"></canvas></a><button id="copy">Copy join link</button><button id="start" class="primary" disabled>Start</button></aside>
 </div>
 <footer id="shotHud"><span id="strokeText"></span><div id="meter" aria-label="Shot power"><i></i></div><span id="hint"></span></footer></main>
