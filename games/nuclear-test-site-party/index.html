@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111614">
 <title>Nuclear Test Site Party</title><meta property="og:image" content="https://thundermagnet.com/games/nuclear-test-site-party/cover.jpg">
-<link rel="stylesheet" href="./app-v2.css">
+<link rel="stylesheet" href="./app-v2-public.css">
 <link rel="stylesheet" href="./games-v2.css">
 <script defer src="./vendor/qrcode.js"></script>
-<script type="module" src="./app-v2.js"></script>
+<script type="module" src="./app-v2-public.js"></script>
 </head>
 <body>
 <header class="site-banner">
@@ -32,7 +32,6 @@
    <div class="home-actions">
     <button type="button" class="primary" id="solo-start">Solo</button>
     <button type="button" id="party-open" aria-expanded="false" aria-controls="party-entry">Party</button>
-    <button type="button" id="lab-open">Lab</button>
    </div>
    <section id="party-entry" class="party-entry" hidden aria-label="Party room">
     <form id="host-form"><button type="submit" class="primary">Host</button></form>
@@ -89,13 +88,6 @@
    </div>
    <div id="team-sheet"><strong id="team-score">Build progress</strong><div id="meter" class="meter" role="progressbar" aria-label="Assembly progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><ol id="stages" aria-label="Assembly progress"></ol></div>
   </aside>
-  <section id="lab-controls" class="panel lab" hidden aria-label="Lab controls">
-   <label>Minigame <select id="lab-game"></select></label>
-   <label>Stage <select id="lab-stage"></select></label>
-   <label class="check"><input id="lab-untimed" type="checkbox"> Untimed</label>
-   <div class="lab-actions"><button id="lab-retry" type="button">Retry</button><button id="lab-new" type="button">New setup</button><button id="lab-submit" type="button">Score</button><button id="lab-finale" type="button" class="primary">Play finale</button></div>
-   <small id="lab-seed"></small>
-  </section>
   <section id="work" class="panel work" hidden aria-label="Minigame">
    <div id="challenge" hidden></div>
    <div id="holding" class="holding" hidden><strong id="holding-title"></strong><p id="holding-copy" hidden></p><ol id="breakdown" hidden></ol></div>
