@@ -1,7 +1,7 @@
 
-import {GAMES,createChallenge,evaluate,mountChallenge} from './games-v2.js';
-import {mountSpectacle,STAGES,createContributionFeed} from './spectacle-v2.js';
-import {JOB_ORDER,makeSequence,metrics,powerLabel,TIMES,RECAP,workQuality,pointFlight} from './match-v2.js';
+import {GAMES,createChallenge,evaluate,mountChallenge} from './games-v3.js';
+import {mountSpectacle,STAGES} from './spectacle-v3.js';
+import {JOB_ORDER,makeSequence,metrics,powerLabel,TIMES,RECAP,workQuality,pointFlight} from './match-v3.js';
 
 const $=id=>document.getElementById(id),visible=(id,on)=>{$(id).hidden=!on;};
 const set=(id,v)=>{const s=String(v??''),el=$(id);if(el.textContent!==s)el.textContent=s;};
@@ -11,7 +11,6 @@ const meta=id=>GAMES.find(g=>g.id===id);
 const job=id=>JOB_ORDER.find(g=>g.id===id);
 const installation=i=>JOB_ORDER[i]?.install??STAGES[i];
 const stageName=i=>installation(i)??'Rig on the stand';
-const previewQuality=n=>Array.from({length:n},()=>.75);
 const rand=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const get=(k,def)=>{try{return localStorage.getItem(k)??def;}catch{return def;}};
 const put=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
@@ -20,13 +19,44 @@ const load=()=>{try{return JSON.parse(sessionStorage.getItem('ntsp.party'));}cat
 const offline=globalThis.NT_OFFLINE===true;
 const escapeCode=v=>String(v??'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,4);
 const apiBase=offline?null:'https://nuclear-test-site-party-539216560487.us-central1.run.app/games/nuclear-test-site-party/api/rooms';
-let mode='',session=null,state=null,run=null,lab=null,epoch=0,pollTimer=0,offset=0,lastServer=-Infinity;
+let mode='',session=null,state=null,run=null,epoch=0,pollTimer=0,offset=0,lastServer=-Infinity;
 let activeRound='',dispose=null,spectacle=null,cues=null,inviteKey='',teamKey='',crewKey='',mounted=false;
 let audio=null,sound=get('ntsp.sound','on')==='on',cueKey='';
-let receipt=null,sending=0,contributionFeed=createContributionFeed();
+let receipt=null,sending=0;
 const now=()=>Date.now()+offset;
-const labResult=()=>lab?.result??null;
 
+const FINALE_AUDIO=['00-dud.wav','01-thump.wav','02-boom.wav','03-roll.wav','04-thunder.wav','05-grand.wav','grand-exit.wav'];
+const cueBuffers=new Map(),playingCues=new Set();let takeAudioKey='',startedTakeCue=false,startedExitCue=false;
+function finaleTier(quality){return quality<=0?0:1+[.18,.36,.60,.83].filter(x=>quality>=x).length;}
+function prepareFinaleClip(i){
+ if(!sound||!audio)return null;
+ if(!cueBuffers.has(i)){
+  const bytes=globalThis.NT_AUDIO_LOADER?Promise.resolve().then(()=>globalThis.NT_AUDIO_LOADER(FINALE_AUDIO[i])):fetch(new URL('./solo_audio/'+FINALE_AUDIO[i],import.meta.url)).then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();});
+  const pending=bytes.then(b=>audio.decodeAudioData(b)).catch(()=>{cueBuffers.delete(i);return null;});
+  cueBuffers.set(i,pending);
+ }return cueBuffers.get(i);
+}
+function silenceTake(){for(const n of playingCues){try{n.stop();}catch{}}playingCues.clear();}
+function playFinaleClip(i){
+ const runEpoch=epoch;prepareFinaleClip(i)?.then(buffer=>{
+  if(!buffer||!sound||audio.state!=='running'||runEpoch!==epoch||!['detonation','results'].includes(state?.phase))return;
+  const node=audio.createBufferSource(),gain=audio.createGain();node.buffer=buffer;gain.gain.value=i===6?.64:.82;
+  node.connect(gain).connect(audio.destination);playingCues.add(node);node.onended=()=>playingCues.delete(node);node.start();
+  document.body.dataset.finaleCue=FINALE_AUDIO[i];
+ });
+}
+function finaleSignals(s){
+ if(mode==='player'||!sound||!audio||!['countdown','detonation'].includes(s.phase))return;
+ const key=[epoch,s.attempt,s.finaleEndsAt].join(':');
+ if(key!==takeAudioKey){takeAudioKey=key;startedTakeCue=startedExitCue=false;}
+ const quality=pct(s.points??0,Math.max(1,s.possible??1)),tier=finaleTier(quality);
+ if(!startedTakeCue)prepareFinaleClip(tier);
+ if(tier===5&&!startedExitCue)prepareFinaleClip(6);
+ if(s.phase!=='detonation')return;
+ const t=pct(cues-s.finaleEndsAt,Math.max(1,s.revealAt-s.finaleEndsAt));
+ if(!startedTakeCue&&t>=(tier===0?.105:.205)){startedTakeCue=true;playFinaleClip(tier);}
+ if(!startedExitCue&&tier===5&&t>=.88){startedExitCue=true;playFinaleClip(6);}
+}
 function soundUI(){const b=$('sound');b.title=sound?'Sound on':'Sound off';b.setAttribute('aria-pressed',String(sound));}
 function armAudio(){if(!sound)return;try{audio??=new AudioContext();if(audio.state==='suspended')void audio.resume();}catch{}}
 function tone(notes,character='sine',spacing=.085){
@@ -45,13 +75,12 @@ function signal(s,seconds){
  if(!previous)return;
  const [oldPhase,oldRound,oldStage]=previous.split(':');
  if(s.phase==='countdown'&&seconds>=1)tone([seconds===1?530:400],'triangle');
- else if(s.phase==='detonation'&&oldPhase!=='detonation')tone([340,237,160,100],'triangle',.055);
- else if(s.phase==='results'&&oldPhase!=='results')tone([277,370,466,554,740],'triangle',.10);
+
  else if(s.phase==='research'&&s.stage>Number(oldStage))tone([523,698,880]);
  else if(s.phase==='research'&&s.round!==Number(oldRound))tone([330,440],'triangle');
 }
 soundUI();
-$('sound').onclick=()=>{sound=!sound;put('ntsp.sound',sound?'on':'off');soundUI();if(sound){armAudio();tone([540]);}};
+$('sound').onclick=()=>{sound=!sound;put('ntsp.sound',sound?'on':'off');soundUI();if(sound){armAudio();tone([160]);}else silenceTake();};
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}};
 
 function message(s,id='room-error'){set(id,s);visible(id,!!s);}
@@ -99,11 +128,12 @@ async function poll(current){
 function startMode(name){
  if(offline&&(name==='host'||name==='player'))return;
  epoch++;clearTimeout(pollTimer);clearTrial();receipt=null;sending=0;cueKey='';crewKey=teamKey=inviteKey='';
- mode=name;state=null;run=null;lab=null;session=null;offset=0;lastServer=-Infinity;contributionFeed=createContributionFeed();
+ silenceTake();delete document.body.dataset.finaleCue;
+ mode=name;state=null;run=null;session=null;offset=0;lastServer=-Infinity;
  document.body.dataset.mode=name;delete document.body.dataset.phase;delete document.body.dataset.trialActive;
  visible('welcome',false);visible('game',true);visible('leave',true);$('home').disabled=false;
  visible('fullscreen',name!=='player'&&!!document.documentElement.requestFullscreen);
- visible('rig',name!=='player');visible('graphics-note',false);visible('crew-panel',false);visible('team-panel',false);visible('lab-controls',name==='lab');
+ visible('rig',name!=='player');visible('graphics-note',false);visible('crew-panel',false);visible('team-panel',false);
  visible('work',false);visible('holding',false);visible('challenge',false);visible('final-score-panel',false);visible('invite',false);visible('start-cue',false);
  $('leave').title=name==='host'?'Close room':'Exit';$('leave').setAttribute('aria-label',$('leave').title);
  spectacle?.destroy();spectacle=null;message('');
@@ -115,9 +145,10 @@ function startMode(name){
  }
 }
 function goHome(error=''){
+ silenceTake();delete document.body.dataset.finaleCue;
  delete document.body.dataset.invited;
  epoch++;clearTimeout(pollTimer);clearTrial();spectacle?.destroy();spectacle=null;
- mode='';state=session=run=lab=null;if(!offline)save(null);
+ mode='';state=session=run=null;if(!offline)save(null);
  receipt=null;offset=0;lastServer=-Infinity;cues=null;activeRound='';mounted=false;cueKey='';
  document.body.classList.remove('quality-transferring');
  delete document.body.dataset.mode;delete document.body.dataset.phase;delete document.body.dataset.trialActive;
@@ -195,7 +226,7 @@ function clearTrial(){
 }
 function holding(title,copy,lines=[]){
  visible('challenge',false);visible('holding',true);set('holding-title',title);set('holding-copy',copy);visible('holding-copy',!!copy);
- $('breakdown').replaceChildren(...(mode==='lab'?lines:[]).map(line=>{const li=document.createElement('li');li.textContent=line;return li;}));visible('breakdown',mode==='lab'&&lines.length>0);
+ $('breakdown').replaceChildren();visible('breakdown',false);
 }
 function mount(key,c,{startAt,endAt,clock,untimed=false,onResult}){
  if(activeRound===key)return;
@@ -321,15 +352,15 @@ function pointTransfer(s){
 function measuring(s){
  const arriving=pointTransfer(s);
  paintQuality(s);
- const seconds=mode==='lab'&&$('lab-untimed').checked&&s.phase==='research'?null:s.phase==='research'?Math.max(0,Math.ceil(((cues<s.startsAt?s.startsAt:s.endsAt)-cues)/1000)):s.phase==='countdown'?Math.max(0,Math.ceil((s.finaleEndsAt-cues)/1000)):null;
+ const seconds=s.phase==='research'?Math.max(0,Math.ceil(((cues<s.startsAt?s.startsAt:s.endsAt)-cues)/1000)):s.phase==='countdown'?Math.max(0,Math.ceil((s.finaleEndsAt-cues)/1000)):null;
  visible('clock',seconds!==null);set('clock',seconds===null?'':String(seconds).padStart(2,'0'));$('clock').classList.toggle('urgent',seconds!==null&&seconds<=5);
  visible('start-cue',s.phase==='countdown');set('start-cue',seconds===null?'':String(seconds));
  if(spectacle){
   const span=Math.max(1,(s.revealAt??0)-(s.finaleEndsAt??0));
   const finaleProgress=s.phase==='detonation'?pct(cues-s.finaleEndsAt,span):s.phase==='results'?1:0;
-  const live=arriving; spectacle.update({upgrade:pct(live,s.possible),stage:mode==='lab'?(s.stage??0):metrics(live,s.players?.length||1).stage,quality:s.quality??[],phase:s.phase,countdown:seconds??0,finaleProgress,finaleSpanMs:span,intensity:pct(live,s.possible),placements:s.placements??[],points:live,contributions:mode==='lab'?contributionFeed(mode,s):[]});
+  const live=arriving; spectacle.update({upgrade:pct(live,s.possible),stage:metrics(live,s.players?.length||1).stage,quality:s.quality??[],phase:s.phase,countdown:seconds??0,finaleProgress,finaleSpanMs:span,intensity:pct(live,s.possible),placements:s.placements??[],points:live});
  }
- signal(s,seconds);
+ finaleSignals(s);signal(s,seconds);
 }
 let soloHistory=[];
 try{const saved=JSON.parse(sessionStorage.getItem('ntsp.solo-history')??'[]');if(Array.isArray(saved))soloHistory=saved;}catch{}
@@ -349,15 +380,17 @@ function render(){
  if(!state||!mode)return;
  const s=state;cues=mode==='host'||mode==='player'?now():Date.now();
  document.body.dataset.phase=s.phase;
- visible('job-index',s.phase==='research'&&mode!=='lab');set('job-index',s.round+'/'+s.rounds);
+ visible('job-index',s.phase==='research');set('job-index',s.round+'/'+s.rounds);
  set('phase-label',mode==='host'&&s.phase==='research'?(job(s.game?.id)?.label??s.game?.title??''):'');
  if(mode==='player'){player(s);team(s);measuring(s);return;}
  visible('rig',true);
  visible('final-score-panel',s.phase==='results');visible('again',s.phase==='results');
- $('again').textContent=mode==='lab'?'Lab':'Try Again';
+ $('again').textContent='Try Again';
  if(s.phase==='results'){
   const fraction=(s.points??0)/Math.max(1,s.possible??0);
   set('final-score',powerLabel(fraction));
+  const take=Number($('spectacle').dataset.takeScore)||0;
+  set('destruction-score',fmt.format(take)+' destruction points');
   if(mode==='solo'){
    const prior=Number(get('ntsp.solo-best','0'));
    const percent=fraction*100;
@@ -368,19 +401,14 @@ function render(){
  }
  visible('rig-status',s.phase==='research'&&(s.stage??0)>0);set('rig-label',stageName((s.stage??0)-1));
  visible('crew-panel',mode==='host'&&s.phase!=='detonation');
- visible('team-panel',mode!=='lab'&&!['detonation','results'].includes(s.phase));
+ visible('team-panel',!['detonation','results'].includes(s.phase));
  visible('invite',mode==='host'&&s.phase==='lobby');visible('team-sheet',s.phase!=='lobby');
  if(mode==='host'){
   crew(s);
   if(s.phase==='lobby'){invitation(s);showHistory('lobby-history',s.history??[]);$('host-start').disabled=!(s.players?.length);}
  }else if(mode==='solo'){
   visible('work',s.phase==='research');
- }else if(mode==='lab'){
-  visible('work',s.phase==='research');visible('lab-controls',s.phase==='research');
-  if(s.phase==='research'){
-   $('lab-submit').disabled=!(dispose&&typeof dispose.submit==='function')||!!labResult();
-   if(labResult())holding(labResult().points>0?'Work logged':'No work logged','',labResult().breakdown);
-  }
+
  }
  team(s);measuring(s);
 }
@@ -442,47 +470,8 @@ function soloSubmit(raw){
  clearTrial();render();
 }
 $('solo-start').onclick=soloBegin;
-for(const row of JOB_ORDER){const g=meta(row.id);if(g)$('lab-game').add(new Option(g.title,g.id));}
-for(let i=0;i<=STAGES.length;i++)$('lab-stage').add(new Option(i===0?'0 · Base rig':i+' · '+STAGES[i-1],String(i)));
-function labBegin(){
- armAudio();startMode('lab');lab={game:$('lab-game').value,seed:rand(),stage:Number($('lab-stage').value),revision:0,result:null};
- labTrial();
-}
-function labBaseline(n){
- return Math.max(0,Math.min(JOB_ORDER.length,n))*100;
-}
-function labTrial(){
- if(!lab)return;
- lab.result=null;lab.revision++;
- const at=Date.now(),until=$('lab-untimed').checked?Number.MAX_SAFE_INTEGER:at+TIMES.trial;
- const points=labBaseline(lab.stage);
- state={...metrics(points,1),stage:lab.stage,quality:previewQuality(lab.stage),phase:'research',startsAt:at,endsAt:until,round:1,rounds:1,game:meta(lab.game),placements:[]};
- set('lab-seed','#'+lab.seed.toString(16).toUpperCase());render();
- const challenge=createChallenge(lab.game,lab.seed);
- mount('lab:'+lab.revision,challenge,{clock:Date.now,startAt:at,endAt:until,untimed:$('lab-untimed').checked,onResult:raw=>{
-  try{lab.result=evaluate(challenge,raw);}catch{lab.result={points:0,breakdown:['Could not score this attempt.']};}
-  const total=points+lab.result.points;
-  const stage=Math.min(STAGES.length,lab.stage+1),quality=previewQuality(lab.stage);
-  if(stage>lab.stage)quality.push(pct(lab.result.points,100));
-  state={...state,...metrics(total,1),stage,quality,completed:lab.result,contributionRound:lab.revision,placements:lab.result.placements??[]};
-  clearTrial();render();
- }});
- $('lab-submit').disabled=!(dispose&&typeof dispose.submit==='function');
-}
-$('lab-open').onclick=labBegin;
-$('lab-game').onchange=()=>{if(lab){lab.game=$('lab-game').value;lab.seed=rand();labTrial();}};
-$('lab-stage').onchange=()=>{if(lab){
- lab.stage=Number($('lab-stage').value);
- if(state?.phase==='research'){state={...state,stage:lab.stage,quality:previewQuality(lab.stage)};render();}
-}};
-$('lab-new').onclick=()=>{if(lab){lab.seed=rand();labTrial();}};
-$('lab-retry').onclick=()=>labTrial();
-$('lab-untimed').onchange=()=>labTrial();
-$('lab-submit').onclick=()=>dispose?.submit?.();
-$('lab-finale').onclick=()=>{if(lab&&state)finishLocal(labBaseline(lab.stage),state.stage,state.placements);};
 $('again').onclick=async()=>{
  if(mode==='solo'){soloBegin();return;}
- if(mode==='lab'){labTrial();return;}
  if(mode!=='host'||state?.phase!=='results')return;
  const current=epoch;
  $('again').disabled=true;
@@ -493,7 +482,7 @@ $('again').onclick=async()=>{
 
 setInterval(()=>{
  if(!state)return;
- if(mode==='solo'||mode==='lab')localClock();
+ if(mode==='solo')localClock();
  if(!state)return;
  cues=mode==='host'||mode==='player'?now():Date.now();
  if(mode==='solo')document.body.dataset.trialActive=String(state.phase==='research'&&!state.completed&&cues>=state.startsAt&&cues<state.endsAt);
