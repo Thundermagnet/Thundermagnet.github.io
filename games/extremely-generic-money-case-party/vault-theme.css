@@ -1,0 +1,144 @@
+/* Arcade stage cue: verdigris during play, midnight blue when The Bank speaks. */
+:root{
+ --ink:#061710;--line:#3f7964;--muted:#c5e4d5;
+ --stage-trim:#6fbb99;--stage-halo:#68ffd274;--stage-accent:#b9ffe1;
+ --stage-dark:#061912;--stage-mid:#133d30;--stage-panel:#113225;
+ --stage-edge:#5c967c;--stage-text:#e8fff2;
+}
+#hall:has(.phase-banker,.phase-offer){
+ --stage-trim:#74aadd;--stage-halo:#71bbff88;--stage-accent:#d6efff;
+ --stage-dark:#050e25;--stage-mid:#142f5b;--stage-panel:#101f3d;
+ --stage-edge:#4779a9;--stage-text:#f1f8ff;
+}
+#hall{
+ background-color:#071c16;
+ background-image:radial-gradient(ellipse at 64% 37%,#20664a80,transparent 69%),
+ repeating-linear-gradient(90deg,transparent 0 70px,#adffc110 71px,transparent 73px 143px);
+ transition:background-color .74s ease;
+}
+#hall:has(.phase-banker,.phase-offer){background-color:#060e26;background-image:none}
+#hall.controller-view{
+ background:radial-gradient(ellipse at 55% 18%,#46bd8244,transparent 68%),#071d15!important;
+}
+#hall.controller-view:has(.phase-banker,.phase-offer){
+ background:radial-gradient(ellipse at 52% 20%,#519cff55,transparent 73%),#060f29!important;
+}
+#vault-stage{
+ filter:sepia(.48) hue-rotate(70deg) saturate(1.5) brightness(1.07);
+ transition:filter .85s cubic-bezier(.2,.6,.22,1);
+}
+#hall:has(.phase-banker,.phase-offer) #vault-stage{
+ filter:sepia(.66) hue-rotate(155deg) saturate(1.7) brightness(.75);
+}
+#hall::before{
+ background:linear-gradient(0deg,#04170ff5 0%,transparent 28%,transparent 79%,#03110c8a 100%),
+ radial-gradient(ellipse at 66% 42%,#37e99523,transparent 63%),
+ radial-gradient(ellipse,transparent 39%,#020f099f 100%);
+ transition:opacity .72s ease;
+}
+#hall:has(.phase-banker,.phase-offer)::before{opacity:0}
+#hall::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at 50% 35%,#336fb257 8%,transparent 65%),
+ linear-gradient(0deg,#040a21f5,transparent 40%,#040b24ba 100%);
+ transition:opacity .75s ease;
+}
+#hall:has(.phase-banker,.phase-offer)::after{opacity:1}
+#hall>header{
+ border-color:var(--stage-edge);background:linear-gradient(#07170fe8,var(--stage-dark));
+ box-shadow:inset 0 -1px #daffdc1e,0 4px 21px #010a0770;
+ transition:border-color .65s ease,box-shadow .65s ease;
+}
+.brand .sigil,.brand i,.eyebrow,.stage-label{color:var(--stage-accent)}
+.intro h1{color:#f1fff4;text-shadow:0 4px #102a21,0 0 36px #4cfeb852}
+.intro h1 strong{color:#a7f6cb;text-shadow:0 3px #092719,0 0 45px #4aecaa71}
+.intro-text:before{
+ background:radial-gradient(ellipse,#04180fe8 9%,#04180fad 42%,transparent 73%);
+}
+.panel,.controller,.results{
+ border-color:var(--stage-edge);background:linear-gradient(148deg,var(--stage-mid),var(--stage-dark) 83%);
+ box-shadow:0 16px 45px #021410a3,inset 0 1px #a8ffd62c;
+}
+.panel{position:relative}
+.controller .announcer p,.show .phase-initial p,.show .phase-pick p{color:#c8f1dc}
+#hall .stage-floor{
+ border-color:var(--stage-edge);
+ background:linear-gradient(160deg,var(--stage-panel),var(--stage-dark));
+ box-shadow:0 10px 28px #02100cc7,inset 0 1px #bbffe05e;
+}
+#hall .stage-floor:after{
+ opacity:.5;
+ background:repeating-linear-gradient(90deg,transparent 0 37px,#adf7d22c 38px,#0015095c 39px 42px);
+}
+#hall button:not(.gold):not(.case),#hall a.button{
+ color:var(--stage-text);border-color:var(--stage-edge);
+ background:linear-gradient(153deg,var(--stage-mid),var(--stage-dark));
+ box-shadow:inset 0 1px #d4fffc19;
+}
+#hall button.gold:not(.case){
+ color:#071d12;border-color:#b9ffd5;background:linear-gradient(135deg,#d4ffdf,#80d6aa 69%,#4b9c78);
+ box-shadow:0 0 22px #8bffc545,inset 0 1px #f0fff1bd;
+}
+#hall:has(.phase-banker,.phase-offer) button.gold:not(.case){
+ color:#071934;border-color:#c8efff;background:linear-gradient(135deg,#e8f8ff,#7dc7fa 73%,#6598e4);
+ box-shadow:0 0 23px #8acaee79,inset 0 1px #f0fbffbd;
+}
+#hall :is(.cashboard,.choices span,.ticker span,.banked,.score-list article,.recap-grid li){
+ border-color:var(--stage-edge);background:var(--stage-dark);
+}
+#hall .cashboard li{
+ border-color:var(--stage-edge);background:linear-gradient(98deg,var(--stage-mid),var(--stage-dark));
+ color:var(--stage-text);
+}
+#hall .cashboard:last-child li{border-color:var(--stage-trim);color:var(--stage-accent)}
+#hall .case:not(.lit):not(.saved){
+ color:var(--stage-text);border-color:var(--stage-trim);
+ background:radial-gradient(ellipse at 42% -17%,#e0ffef62,transparent 64%),linear-gradient(151deg,var(--stage-mid),var(--stage-panel) 48%,var(--stage-dark) 50%,var(--stage-panel));
+ box-shadow:inset 0 0 0 2px #031a13b0,inset 0 -4px #020b0873,0 4px 5px #020d09b5;
+}
+#hall .case:not(.gone) i{background:var(--stage-accent);box-shadow:0 0 8px var(--stage-halo)}
+#hall .case:not(.lit):not(.saved)::after{
+ background:repeating-linear-gradient(0deg,var(--stage-trim) 0 1px,transparent 1px 5px);opacity:.55;
+}
+#hall :is(.pedestal,.spinner,.selecting-case .stage-label time,.case-slot){
+ border-color:var(--stage-edge);background:var(--stage-dark);color:var(--stage-accent);
+}
+#hall .spinner b,#hall .pedestal span{color:var(--stage-accent)}
+#hall .reveal-halo{
+ background:radial-gradient(ellipse,#91ffc764 0%,#14664a52 35%,transparent 70%);
+}
+#hall .hero-front{background:linear-gradient(142deg,#86d8ac,#297653 32%,#134630 62%,#5fa179)}
+#hall .hero-front::before{border-color:#a0e8c2;background:repeating-linear-gradient(90deg,transparent 0 12px,#96f2c635 13px,#08251f65 14px,transparent 16px);box-shadow:inset 0 0 0 3px #123f3484}
+#hall .hero-back{background:radial-gradient(ellipse,#28513d,#081b13 61%,#04120d)}
+#hall .hero-prize{text-shadow:0 0 22px #79ffb393}
+#hall .reveal-light.left{background:linear-gradient(180deg,#d5ffe2de,#6dffbe30 85%,transparent)}
+#hall .reveal-light.right{background:linear-gradient(180deg,#b2ffe7de,#41d8a330 85%,transparent)}
+#hall .rank-capsule,#hall .recap-spot-card{
+ border-color:#82d2a8;background:radial-gradient(ellipse at 50% 37%,#21634b,var(--stage-dark) 73%);
+}
+#hall .rank-capsule.rank-first{
+ border-color:#c9ffdd;background:radial-gradient(ellipse at 50% 37%,#4d916b,#153829 60%,#071b13);
+}
+#hall .rank-capsule strong,#hall .recap-spot-card strong{color:#defce9;text-shadow:0 0 28px #92ffc292}
+#hall .rank-capsule::before{
+ background:repeating-conic-gradient(from 30deg at center,#a4ffd631 0deg 1deg,transparent 1deg 18deg);
+}
+#hall .recap-grid li.recap-active{border-color:#c3ffe1;box-shadow:0 0 15px #80ffbd6b}
+#hall .recap-grid li[data-recap-open=true]{background:linear-gradient(#236147,#0b2d20)}
+/* The blue wall lights from its center rather than washing out the entire room. */
+#hall .show[data-phase=banker] .phase-banker::before,
+#hall .show[data-phase=offer] .phase-offer::before{
+ background:radial-gradient(ellipse at 50% 45%,#effbff 0%,#bde8ff 20%,#5399da 36%,#163c79 53%,#07183e 79%,#040b21 100%);
+}
+#hall .show[data-phase=banker] .phase-banker::after,
+#hall .show[data-phase=offer] .phase-offer::after{
+ background:repeating-linear-gradient(90deg,#03163b40 0 1px,transparent 1px 23px,#6bbaff28 24px,transparent 25px 47px),
+ radial-gradient(ellipse,transparent 22%,#061634ae 87%);
+}
+#hall.controller-view .phase-banker h1,#hall.controller-view .phase-offer h1{
+ color:#d9f3ff;text-shadow:0 0 19px #85c6fe88;
+}
+#hall.controller-view .phase-banker p,#hall.controller-view .phase-offer p{color:#d2ebff}
+@media(prefers-reduced-motion:reduce){#hall,#hall::before,#hall::after,#vault-stage,#hall>header{transition:none!important}}
+
+.intro h1{font-size:clamp(2.35rem,6.6vw,6.25rem);line-height:.91}.intro h1 strong{display:block;font-size:.67em;line-height:1.04;margin-top:.18em}@media(max-width:690px){.intro h1{font-size:clamp(2.25rem,10vw,4.3rem)}}
