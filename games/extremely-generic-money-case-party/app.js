@@ -21,7 +21,7 @@ function cue(s){
  if(mode==="party"&&seat==="player")return;
  if(s.phase==="opening"){
   const duration=E.CASE_REVEAL_MS/(s.speed||1);
-  const elapsed=Math.max(0,duration-(s.deadline-Date.now()));
+  const elapsed=Math.max(0,duration-(s.deadline-gameNow()));
   const notes=s.reveal.cents<100000?[330,440,587]:s.reveal.cents>=20000000?[165,115,82]:motifs.opening;
   setTimeout(()=>{if(snap?.phase==="opening"&&snap.stageVersion===s.stageVersion&&snap.reveal.case===s.reveal.case)sound(notes);},Math.max(0,(matchMedia("(prefers-reduced-motion:reduce)").matches?0:1730/(s.speed||1))-elapsed));
   return;
@@ -52,9 +52,11 @@ function startParty(role,c,t){
  try{sessionStorage.setItem("take-risk-seat",JSON.stringify({role,c,t}));}catch{}
  void poll();
 }
+let partyClock=null;const gameNow=()=>mode==="party"&&partyClock?partyClock.time+performance.now()-partyClock.mid:Date.now();
 async function api(a,b={},auth=false){
+ const sent=performance.now();
  const r=await fetch((document.querySelector('meta[name="party-api"]')?.content??"")+"/api/"+a,{method:"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+secret}:{})},body:JSON.stringify(b)});
- const j=await r.json();if(!r.ok){const e=new Error(j.error);e.status=r.status;throw e;}return j;
+ const j=await r.json();if(Number.isFinite(j.serverTime))partyClock={time:j.serverTime,mid:(sent+performance.now())/2};if(!r.ok){const e=new Error(j.error);e.status=r.status;throw e;}return j;
 }
 let polling=false;
 async function poll(){
@@ -203,7 +205,7 @@ function render(s){
  const opening=s.phase==="opening"&&!handset?caseReveal(s):"";
  if(opening){
   const duration=E.CASE_REVEAL_MS/(s.speed||1);
-  const elapsed=Math.max(0,Math.min(duration,duration-(s.deadline-Date.now())));
+  const elapsed=Math.max(0,Math.min(duration,duration-(s.deadline-gameNow())));
   root.style.setProperty("--vault-offset",(-elapsed/1000)+"s");
  }
  const wheel=s.phase==="spinner"&&!handset?'<div class="spinner" aria-label="Selected '+clean(s.announcement)+'"><div class="spinner-track">'+[...s.players.slice(0,8).map(x=>x.name),s.announcement].map(n=>'<b>'+clean(n)+'</b>').join("")+'</div></div>':"";
@@ -225,7 +227,7 @@ function render(s){
  }
  countdown();
 }
-function countdown(){const t=$("countdown");if(!t||!snap)return;const live=snap.deadline!==null&&["pick","initial","offer","swap"].includes(snap.phase);t.textContent=live?Math.max(0,Math.min(30,Math.ceil((snap.deadline-Date.now())/1000)))+"s":"";}
+function countdown(){const t=$("countdown");if(!t||!snap)return;const live=snap.deadline!==null&&["pick","initial","offer","swap"].includes(snap.phase);t.textContent=live?Math.max(0,Math.min(30,Math.ceil((snap.deadline-gameNow())/1000)))+"s":"";}
 document.addEventListener("click",async ev=>{
  const b=ev.target.closest("[data-do]");if(!b||b.disabled||active)return;audio();const doIt=b.dataset.do,value=b.dataset.value;
  if(doIt==="solo"){startSolo();return;}
